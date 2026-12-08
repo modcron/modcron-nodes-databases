@@ -1,0 +1,26 @@
+Modcron database nodes
+Copyright 2026 Luumo Factory Limited
+
+This product is a family of plugins for Modcron and is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Each plugin jar bundles third-party software (shaded in and relocated under the plugin's own package, so a server or
+another plugin with its own copy never meets it). Each is under its own licence; the texts are in the module's
+LICENSES/ folder and in the jar's META-INF/LICENSES/.
+
+modcron-nodes-postgresql (postgresql/)
+  PostgreSQL JDBC Driver (pgjdbc) 42.7.15 (org.postgresql:postgresql)
+    Copyright (c) 1997, PostgreSQL Global Development Group. BSD-2-Clause. Relocated to
+    com.modcron.postgresql.shaded.pgjdbc. See LICENSES/pgjdbc-BSD-2-Clause.txt. https://jdbc.postgresql.org
+    pgjdbc's jar itself bundles the OnGres SCRAM client (com.ongres.scram:scram-client and scram-common 3.2,
+    Copyright (c) 2017 OnGres, Inc.) and OnGres stringprep (com.ongres.stringprep:saslprep and stringprep 2.2,
+    Copyright (c) 2019 OnGres, Inc.), both BSD-2-Clause, used to sign in with SCRAM-SHA-256. See
+    LICENSES/ongres-scram-BSD-2-Clause.txt and LICENSES/ongres-stringprep-BSD-2-Clause.txt.
+    https://github.com/ongres/scram
+  HikariCP 7.1.0 (com.zaxxer:HikariCP)
+    Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
+    com.modcron.postgresql.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
+  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+    Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
+    logs nowhere. Relocated to com.modcron.postgresql.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
+
+The Modcron Node API and Jackson are provided by the Modcron server that loads a plugin and are not part of its jar.
