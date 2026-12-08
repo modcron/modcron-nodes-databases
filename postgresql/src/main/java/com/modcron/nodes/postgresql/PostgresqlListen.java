@@ -181,7 +181,7 @@ public class PostgresqlListen implements TriggerNode<PostgresqlListen.Config> {
         receive(host, conn);
         trouble = "the connection was closed";
       } catch (ConnectionsFull e) {
-        trouble = "no room in the server's memory for connections: " + e.getMessage();
+        trouble = "no room in the server's memory for connections: " + Why.of(e);
       } catch (SQLException e) {
         if (stopping) break;
         String cause = Failures.connectCause(e);

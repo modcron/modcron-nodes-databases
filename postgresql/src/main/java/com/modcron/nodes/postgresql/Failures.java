@@ -98,7 +98,7 @@ final class Failures {
       if (m.getHint() != null && !m.getHint().isBlank()) b.append(". Hint: ").append(m.getHint());
       return b + " [SQLSTATE " + (m.getSQLState() == null ? e.getSQLState() : m.getSQLState()) + "]";
     }
-    String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+    String m = Why.of(e);
     return m + (e.getSQLState() == null ? "" : " [SQLSTATE " + e.getSQLState() + "]");
   }
 }

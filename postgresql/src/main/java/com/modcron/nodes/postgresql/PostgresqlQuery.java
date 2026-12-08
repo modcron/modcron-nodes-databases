@@ -635,7 +635,7 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
     try {
       v = in.valueAt(path);
     } catch (IllegalArgumentException e) {
-      throw new NodeError("The path of :" + name + " cannot be read: " + e.getMessage());
+      throw new NodeError("The path of :" + name + " cannot be read: " + Why.of(e));
     }
     if (v == null || v.isMissingNode())
       throw new NodeError(
@@ -665,10 +665,10 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
       } catch (ConnectionsFull e) {
         if (alarm != Alarm.NO_ROOM) {
           alarm = Alarm.NO_ROOM;
-          host.alarm("No room for this node's database connections: " + e.getMessage() + " Trying again with each message.");
+          host.alarm("No room for this node's database connections: " + Why.of(e) + " Trying again with each message.");
         }
         if (!host.now().plusSeconds(wait).isBefore(end))
-          throw new NodeError("Not run: " + e.getMessage(), e);
+          throw new NodeError("Not run: " + Why.of(e), e);
         host.sleep(Duration.ofSeconds(wait));
         wait = Math.min(wait * 2, 30);
       }
