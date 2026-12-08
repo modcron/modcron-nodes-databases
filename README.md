@@ -52,7 +52,7 @@ PostgreSQL name: the driver names an integer column with a sequence default `ser
 
 ## Build
 
-Needs Java 26 or newer and Maven. **This repository cannot be built from outside yet:** it compiles against the Modcron Node API (`com.modcron:modcron-node-api`), which is not public yet. The Node API will be published as its own public repository.
+Needs Java 26 or newer and Maven. It compiles against the [Modcron Node API](https://github.com/modcron/modcron-node-api) (`com.modcron:modcron-node-api`; its [releases page](https://github.com/modcron/modcron-node-api/releases) has the jar and the `mvn install:install-file` command in its README). Its tests run on Modcron's engine and test harness, which are not public yet, so the full `mvn verify` cannot be run from outside yet.
 
 `mvn verify` runs the tests against a real PostgreSQL that they start on this machine, on loopback, and stop again:
 the binaries come as a Maven dependency (`io.zonky.test:embedded-postgres`, Linux x86-64). Nothing else is needed,
