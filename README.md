@@ -176,7 +176,17 @@ real server run only when one is named: set `MODCRON_TEST_SQLSERVER_URL` to `sql
 (percent-encode the user and password if they need it), for a server where that user may create and drop
 databases and logins: SQL Server 2022 Developer edition (free for development and testing) in Microsoft's
 container is the one these tests were written against. Each test class makes a database of its own and drops it.
-Without the variable those tests are skipped, saying so; the draft-check, SQL-reading and jar-content tests run
+To start and stop a server for a test run, on a port of its own bound to loopback so it cannot clash with anything
+else on a shared machine (the sign-in password is yours to choose; the server wants about 2 GB, so stop it when the
+tests are done):
+
+    docker run -d --name mssql-test -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e 'MSSQL_SA_PASSWORD=<a strong password>' \
+      -p 127.0.0.1:14330:1433 mcr.microsoft.com/mssql/server:2022-latest
+    MODCRON_TEST_SQLSERVER_URL='sqlserver://sa:<the password>@127.0.0.1:14330' mvn -pl sqlserver verify
+    docker rm -f mssql-test
+
+Without a container, the Linux package's `sqlservr` can be run as an ordinary user the same way (`MSSQL_TCP_PORT=14330`
+and `ipaddress = 127.0.0.1` under `[network]` in its `mssql.conf`). Without the variable those tests are skipped, saying so; the draft-check, SQL-reading and jar-content tests run
 anyway. Two more variables are optional: `MODCRON_TEST_SQLSERVER_TRUST_DIR`, a folder with `trust.p12` (password
 `changeit`) holding the certificate of a server that has one for the name `localhost` (it enables the test that a
 certificate that is trusted and names the host is taken, and one for another name is not):
