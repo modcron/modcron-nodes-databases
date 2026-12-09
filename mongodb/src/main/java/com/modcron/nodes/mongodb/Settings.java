@@ -101,6 +101,45 @@ record Settings(
     }
   }
 
+  /**
+   * The words for a connection-string option this plugin's driver cannot honour, or null. The driver
+   * is bundled without its optional parts (snappy and zstd compression, AWS and OIDC sign-in, the Netty
+   * transport), so these options would fail at connect with a class that is not found; they are refused
+   * here, in words, before the driver tries. Option names are not case sensitive; a value of
+   * {@code zlib} for compressors is fine. Never quotes the string: it may hold a secret.
+   */
+  static String unsupportedOption(String connectionString) {
+    int q = connectionString.indexOf('?');
+    if (q < 0) return null;
+    for (String pair : connectionString.substring(q + 1).split("&")) {
+      int eq = pair.indexOf('=');
+      if (eq < 0) continue;
+      String name = pair.substring(0, eq).strip().toLowerCase(Locale.ROOT);
+      String value = pair.substring(eq + 1).strip().toLowerCase(Locale.ROOT);
+      switch (name) {
+        case "compressors" -> {
+          for (String c : value.split(",")) {
+            String z = c.strip();
+            if (z.equals("snappy") || z.equals("zstd"))
+              return "The Connection string asks for compressors=" + z + ", which this plugin does not include; use zlib or no compression.";
+          }
+        }
+        case "authmechanism" -> {
+          if (value.equals("mongodb-aws"))
+            return "The Connection string asks for authMechanism=MONGODB-AWS, which this plugin does not support; use a user and password (SCRAM) or an x.509 certificate.";
+          if (value.equals("mongodb-oidc"))
+            return "The Connection string asks for authMechanism=MONGODB-OIDC, which this plugin does not support; use a user and password (SCRAM) or an x.509 certificate.";
+        }
+        case "streamtype" -> {
+          if (value.equals("netty"))
+            return "The Connection string asks for streamType=netty, which this plugin does not include; leave streamType out.";
+        }
+        default -> {}
+      }
+    }
+    return null;
+  }
+
   /** The driver's settings for a client of these settings; TLS through {@code tls} when it is used. */
   MongoClientSettings clientSettings(
       SSLContext tlsContext, int maxPool, int socketTimeoutSeconds, ClusterListener listener) throws NodeError {

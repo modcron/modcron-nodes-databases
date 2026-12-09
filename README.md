@@ -34,7 +34,10 @@ Each module is versioned on its own and released on its own. A release is tagged
   nodes work in; *Use TLS* (the server's certificate is checked whenever TLS is used, unless the service says not
   to); and the client's *Most connections* (4) and *Idle close* (10 minutes). Nodes whose services have the same
   settings share one client. A host given as a bare IP address is matched against the certificate by the name the
-  Java runtime finds for that address, so give the host name the certificate names.
+  Java runtime finds for that address, so give the host name the certificate names. The bundled driver has none of its
+  optional parts, so these are **not supported** and a connection string that asks for them is refused in words, before
+  the driver tries: `compressors=snappy` or `zstd` (`zlib` is fine), `authMechanism=MONGODB-AWS` and `MONGODB-OIDC`,
+  `streamType=netty`; nor is client-side encryption.
 - **MongoDB**: one operation on a collection: *find* (filter, projection, sort, skip, limit), *insert one* or *many*,
   *update one* or *many*, *delete one* or *many*, or *aggregate* (a pipeline that only reads). The filter, update and
   pipeline are the node's own Extended JSON; values from the message go in only at `{"$param": "name"}`

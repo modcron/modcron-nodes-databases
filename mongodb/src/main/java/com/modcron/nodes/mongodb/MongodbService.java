@@ -36,7 +36,9 @@ public record MongodbService(
                     + " certificate is checked is decided by 'Don't check the server's"
                     + " certificate' below, not by options in the string (tlsInsecure, tlsCAFile"
                     + " and the like have no effect): put an authority in"
-                    + " modcron.tls.extra-certificates instead.")
+                    + " modcron.tls.extra-certificates instead. Not supported, and refused in"
+                    + " words: compressors=snappy or zstd (zlib is fine), authMechanism=MONGODB-AWS"
+                    + " or MONGODB-OIDC, and streamType=netty.")
         String connectionString,
     @Field(
             label = "Host",
@@ -134,6 +136,9 @@ public record MongodbService(
         throw new NodeError("The MongoDB service's Host is one host name or address only, such as db.example.com.");
       if (p < 1 || p > 65535) throw new NodeError("The MongoDB service's Port is 1 to 65535.");
     } else {
+      // before the driver reads it: some of these it would reject in its own words, or fail at connect
+      String unsupported = Settings.unsupportedOption(cs);
+      if (unsupported != null) throw new NodeError(unsupported);
       String named = Settings.databaseOf(cs);
       if (named == null)
         throw new NodeError(
