@@ -258,10 +258,14 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
 
   static final long MOST_RESULT_BYTES = 4L << 20;
   /**
-   * Working memory reserved before an operation runs; a result grows it as the documents come (what
-   * they cost as the server counts messages, and the BSON bytes of the batch they came in).
+   * Working memory reserved before an operation runs, for the largest reply the driver may read whole into
+   * the heap before any document is looked at: the server caps a find or getMore reply at 16 MiB (a single
+   * document may be that large), the driver holds it and the documents cut from it (twice), and the result's
+   * tree and BSON are built within 4 MiB each. Reserved before the read, so that many messages at once wait for
+   * room, or are refused in words, and never fill the heap; the node waits up to its time limit for it.
    */
-  static final long FETCH_RESERVE = 2L << 20;
+  static final long FETCH_RESERVE = 40L << 20;
+
   static final int PREVIEW_DOCUMENTS = 5;
   static final int DEFAULT_LIMIT = 100;
   static final int MOST_LIMIT = 100_000;
@@ -737,7 +741,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     ArrayNode list = F.arrayNode();
     long cost = Cost.ARRAY;
     long raw = 0;
-    long reserved = memory.bytes() - FETCH_RESERVE;
+    long reserved = memory.bytes(); // the reservation covers the reply and the result at its largest
     int n = 0;
     while (cur.hasNext()) {
       RawBsonDocument d = cur.next();
