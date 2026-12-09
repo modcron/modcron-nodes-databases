@@ -173,7 +173,9 @@ final class TestSqlServer implements BeforeAllCallback, AfterAllCallback {
       try (Statement s = c.createStatement()) {
         s.execute("SELECT * FROM " + table + " WITH (TABLOCKX, HOLDLOCK)");
       }
+      java.util.concurrent.atomic.AtomicBoolean released = new java.util.concurrent.atomic.AtomicBoolean();
       return () -> {
+        if (!released.compareAndSet(false, true)) return; // twice is once
         try (c) {
           c.rollback();
         }

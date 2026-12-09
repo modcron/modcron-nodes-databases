@@ -378,6 +378,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     MemoryLease memory = host.memory().reserve(FETCH_RESERVE, Duration.ofSeconds(limit));
     Result result;
     boolean retried = false;
+    boolean ran = false;
     try {
       while (true) {
         Connection conn = borrow(host);
@@ -397,9 +398,9 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
           quietlyClose(conn);
         }
       }
-    } catch (Exception | Error e) {
-      memory.close();
-      throw e;
+      ran = true;
+    } finally {
+      if (!ran) memory.close(); // a refusal or a stop: nothing is held for a result that is not sent
     }
     if (mode(c).equals("nothing")) {
       memory.close();
@@ -441,6 +442,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       s.execute("SET XACT_ABORT " + (run.transaction ? "ON" : "OFF"));
     }
     conn.setAutoCommit(!run.transaction);
+    boolean finished = false;
     try {
       Result result;
       try (PreparedStatement ps = conn.prepareStatement(bound.driverText())) {
@@ -451,14 +453,16 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
         run.sent = true; // from here on, the batch may have reached the server
         result = results(ps, ps.execute(), host, c, memory, preview);
       }
+      stillHeld(memory);
       if (run.transaction) {
         if (preview) conn.rollback();
         else conn.commit();
       }
+      finished = true;
       return result;
-    } catch (SQLException | NodeError | RuntimeException e) {
-      if (run.transaction) quietlyRollBack(conn);
-      throw e;
+    } finally {
+      // whatever ended the run early (an error, a refusal, the node being stopped): nothing is kept
+      if (!finished && run.transaction) quietlyRollBack(conn);
     }
   }
 
@@ -476,13 +480,15 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       if (isResultSet) {
         try (ResultSet r = ps.getResultSet()) {
           if (first == null && firstRows < 0 && (mode.equals("rows") || mode.equals("first-row"))) {
+            boolean read = false;
             try {
               first = rows(r, host, c, memory, mode.equals("first-row"), preview);
-            } catch (NodeError | RuntimeException e) {
-              // a result that is refused: the server is told to stop making it (the caller rolls
-              // back) before the result set is closed, which would read the rest of it to throw it away
-              quietlyCancel(ps);
-              throw e;
+              read = true;
+            } finally {
+              // a result that is refused, or a node stopped meanwhile: the server is told to stop
+              // making it (the caller rolls back) before the result set is closed, which would read
+              // the rest of it to throw it away
+              if (!read) quietlyCancel(ps);
             }
             if (preview) {
               // a test run shows the first rows and rolls back: no need to run the rest
@@ -564,6 +570,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     long cost = Cost.ARRAY;
     long reserved = memory.bytes() - FETCH_RESERVE; // what the rows have of the reservation so far
     while (rowNumber[0] < stopAfter && r.next()) {
+      stillHeld(memory);
       rowNumber[0]++;
       if (rowNumber[0] > most)
         throw new NodeError(
@@ -595,6 +602,17 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     }
     if (first) return new Result(list.isEmpty() ? F.nullNode() : list.get(0), attachments);
     return new Result(list, attachments);
+  }
+
+  /**
+   * Asks whether the working memory is still held: the engine gives it back when the node is
+   * stopped (a deploy that replaces it, or the server ending), and {@code grow} then refuses with
+   * the engine's own signal, which is let through (never caught or wrapped here: the engine turns
+   * it into words). What is read after that can no longer be counted, so the run ends; the
+   * statement is cancelled and the transaction rolled back by the {@code finally} blocks around.
+   */
+  private static void stillHeld(MemoryLease memory) throws NodeError {
+    memory.grow(0);
   }
 
   private static NodeError tooLarge(int row) {
