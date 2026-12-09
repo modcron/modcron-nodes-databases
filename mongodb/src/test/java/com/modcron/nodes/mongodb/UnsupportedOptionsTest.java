@@ -57,6 +57,13 @@ class UnsupportedOptionsTest {
   }
 
   @Test
+  void aPercentEncodedOptionIsReadAsTheDriverReadsIt() {
+    refused("compressors=sn%61ppy", "compressors=snappy");
+    refused("auth%4dechanism=MONGODB-%41WS", "authMechanism=MONGODB-AWS");
+    refused("stream%54ype=netty", "streamType=netty");
+  }
+
+  @Test
   void whatTheDriverHasIsStillAccepted() throws Exception {
     for (String ok :
         new String[] {

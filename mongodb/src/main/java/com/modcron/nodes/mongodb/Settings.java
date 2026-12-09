@@ -114,8 +114,8 @@ record Settings(
     for (String pair : connectionString.substring(q + 1).split("&")) {
       int eq = pair.indexOf('=');
       if (eq < 0) continue;
-      String name = pair.substring(0, eq).strip().toLowerCase(Locale.ROOT);
-      String value = pair.substring(eq + 1).strip().toLowerCase(Locale.ROOT);
+      String name = decoded(pair.substring(0, eq)).strip().toLowerCase(Locale.ROOT);
+      String value = decoded(pair.substring(eq + 1)).strip().toLowerCase(Locale.ROOT);
       switch (name) {
         case "compressors" -> {
           for (String c : value.split(",")) {
@@ -138,6 +138,15 @@ record Settings(
       }
     }
     return null;
+  }
+
+  /** A connection-string part with its percent-escapes read, as the driver reads it; as it is if it is not valid. */
+  private static String decoded(String part) {
+    try {
+      return java.net.URLDecoder.decode(part.replace("+", "%2B"), StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException e) {
+      return part;
+    }
   }
 
   /** The driver's settings for a client of these settings; TLS through {@code tls} when it is used. */
