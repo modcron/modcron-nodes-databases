@@ -238,6 +238,20 @@ class QueryTest {
   }
 
   @Test
+  void simulatedRunsOnlyASelectOnV3() {
+    influx.queryAnswer = s -> Answer.json("[{\"a\":1}]");
+    try (NodeHarness h = influx.query(Map.of("query", "-- c\nSELECT a FROM t"), influx.v3()).simulating(true).start()) {
+      h.send("{}");
+      assertThat(h.next("out").payload().size()).isEqualTo(1);
+    }
+    try (NodeHarness h = influx.query(Map.of("query", "DELETE FROM t"), influx.v3()).simulating(true).start()) {
+      h.send("{\"keep\":1}");
+      assertThat(h.next("out").payload().toString()).isEqualTo("{\"keep\":1}");
+    }
+    assertThat(influx.fake.seen("POST", "/api/v3/query_sql")).hasSize(1);
+  }
+
+  @Test
   void simulatedRunsAFluxQueryWhoseImportsAreAllReadOnly() {
     influx.queryAnswer = s -> csv(CSV);
     try (NodeHarness h = influx.query(Map.of("query", "import \"array\"\nimport \"math\"\narray.from(rows: [{a: 1}])"), influx.v2()).simulating(true).start()) {

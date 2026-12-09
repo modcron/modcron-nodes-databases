@@ -183,6 +183,13 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
   /** Things of the language itself that write or read another server: to(), and from(host: ...). */
   private static final Pattern FLUX_ACTS = Pattern.compile("\\bto\\s*\\(|\\bhost\\s*:|\\bimport\\b(?!\\s*[(\"A-Za-z_])");
 
+  private static final Pattern SQL_READ = Pattern.compile("(?is)\\A(?:\\s|--[^\\n]*\\n|/\\*.*?\\*/)*\\(*\\s*(select|with|show|explain|values)\\b");
+
+  /** Why a simulation does not run this SQL: only a SELECT (or WITH, SHOW, EXPLAIN, VALUES) is run. */
+  static String notRunSql(String query) {
+    return SQL_READ.matcher(query).find() ? null : "it does not start with SELECT, WITH, SHOW, EXPLAIN or VALUES";
+  }
+
   /** Why a simulation does not run this Flux query, or null when it may (every import is read-only). */
   static String notRunInSimulation(String query) {
     if (FLUX_ACTS.matcher(query).find()) return "it uses to(), a host:, or an import it cannot read";
@@ -268,7 +275,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     ObjectNode params = parameters(c, in);
 
     KitRequest request = t.v3() ? sql(t, c, query, params) : flux(t, query, params);
-    String notRun = host.simulating() && !t.v3() ? notRunInSimulation(query) : null;
+    String notRun = !host.simulating() ? null : t.v3() ? notRunSql(query) : notRunInSimulation(query);
     if (notRun != null) {
       host.log().info("Simulated: this Flux query is not run, because " + notRun + ": a query that could write or reach another server is never run in a simulation.");
       return Outputs.to("out", in);
