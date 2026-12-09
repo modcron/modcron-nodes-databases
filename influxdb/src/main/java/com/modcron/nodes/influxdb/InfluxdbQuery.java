@@ -62,8 +62,9 @@ import tools.jackson.databind.node.ObjectNode;
             + " again. Flux rows are objects by column name (with _time, _value, _field,"
             + " _measurement and table), typed by the datatype InfluxDB gives each column; an empty"
             + " cell is null. SQL rows are the objects InfluxDB answers with. In a simulation the"
-            + " query is run and only the first 5 rows are shown, except a Flux query that could"
-            + " write or call out (to(), http, mqtt, sql, …), which is not run."
+            + " query is run and only the first 5 rows are shown, except a Flux query that is not"
+            + " known to be read-only (it imports anything but array, date, dict, json, math, regexp,"
+            + " strings, timezone, types, universe, schema or v1, or uses to() or host:), which is not run."
             + Help.NOT_TRIED)
 public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
 
@@ -171,9 +172,28 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
   private static final JsonNodeFactory F = JsonNodeFactory.instance;
   private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
-  /** A Flux query that could write, or reach anything but this InfluxDB, is not run in a simulation. */
-  private static final Pattern FLUX_ACTS =
-      Pattern.compile("(?i)\\b(to|post|endpoint)\\s*\\(|\\b(http|mqtt|slack|pagerduty|opsgenie|sensu|sql|experimental|kafka|s3)\\b|\\bsecrets\\b");
+  /** Packages a simulated Flux query may import: none reaches out or writes. */
+  static final Set<String> READ_ONLY_IMPORTS =
+      Set.of("array", "date", "dict", "json", "math", "regexp", "strings", "timezone", "types", "universe",
+          "influxdata/influxdb/schema", "influxdata/influxdb/v1");
+
+  private static final Pattern IMPORTS =
+      Pattern.compile("(?s)\\bimport\\s*(?:\\(([^)]*)\\)|(?:[A-Za-z_]\\w*\\s+)?(\"[^\"]*\"))");
+  private static final Pattern QUOTED = Pattern.compile("\"([^\"]*)\"");
+  /** Things of the language itself that write or read another server: to(), and from(host: ...). */
+  private static final Pattern FLUX_ACTS = Pattern.compile("\\bto\\s*\\(|\\bhost\\s*:|\\bimport\\b(?!\\s*[(\"A-Za-z_])");
+
+  /** Why a simulation does not run this Flux query, or null when it may (every import is read-only). */
+  static String notRunInSimulation(String query) {
+    if (FLUX_ACTS.matcher(query).find()) return "it uses to(), a host:, or an import it cannot read";
+    var m = IMPORTS.matcher(query);
+    while (m.find()) {
+      var q = QUOTED.matcher(m.group(1) != null ? m.group(1) : m.group(2));
+      while (q.find())
+        if (!READ_ONLY_IMPORTS.contains(q.group(1))) return "it imports " + q.group(1) + ", which is not known to be read-only";
+    }
+    return null;
+  }
 
   // ------------------------------------------------------------------ the draft check
 
@@ -248,8 +268,9 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     ObjectNode params = parameters(c, in);
 
     KitRequest request = t.v3() ? sql(t, c, query, params) : flux(t, query, params);
-    if (host.simulating() && !t.v3() && FLUX_ACTS.matcher(query).find()) {
-      host.log().info("Simulated: this Flux query could write or reach something other than InfluxDB (to(), http, mqtt, sql …), so it is not run.");
+    String notRun = host.simulating() && !t.v3() ? notRunInSimulation(query) : null;
+    if (notRun != null) {
+      host.log().info("Simulated: this Flux query is not run, because " + notRun + ": a query that could write or reach another server is never run in a simulation.");
       return Outputs.to("out", in);
     }
 

@@ -143,6 +143,22 @@ class RealInfluxdTest {
     }
   }
 
+  @Test
+  void aSimulatedFluxQueryThatImportsMonitorWritesNothingToMonitoring() throws Exception {
+    String q = "import \"array\"\nimport \"influxdata/influxdb/monitor\"\narray.from(rows: [{_time: now(), _measurement: \"statuses\", _check_id: \"c1\", _check_name: \"n\","
+        + " _type: \"custom\", _source_measurement: \"cpu\", _level: \"ok\", _message: \"hi\", _source_timestamp: 1}])"
+        + " |> group(columns: [\"_measurement\", \"_check_id\", \"_check_name\", \"_type\", \"_source_measurement\"]) |> monitor.log()";
+    String count = "from(bucket: \"_monitoring\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"statuses\") |> count()";
+    try (NodeHarness h = NodeHarness.of(InfluxdbQuery.class).config(withService(Map.of("query", q))).service("influx", service()).simulating(true).start()) {
+      h.send("{\"keep\":1}");
+      assertThat(h.next("out").payload().toString()).isEqualTo("{\"keep\":1}");
+    }
+    try (NodeHarness h = NodeHarness.of(InfluxdbQuery.class).config(withService(Map.of("query", count, "resultPath", "payload.c"))).service("influx", service()).start()) {
+      h.send("{}");
+      assertThat(h.next("out").payload().path("c").toString()).as("nothing was logged to _monitoring").isEqualTo("[]");
+    }
+  }
+
   private static Map<String, Object> withService(Map<String, Object> c) {
     var m = new java.util.HashMap<>(c);
     m.put("service", "influx");

@@ -224,13 +224,27 @@ class QueryTest {
         "import \"influxdata/influxdb/monitor\"\nfrom(bucket: \"a\") |> range(start: -1h) |> monitor.notify()".replace("monitor.notify()", "to(bucket: \"x\")"),
         "import \"http\"\nhttp.post(url: \"http://elsewhere\")",
         "import \"experimental/mqtt\"\nmqtt.to(broker: \"x\")",
-        "import \"sql\"\nsql.to(driverName: \"x\")")) {
+        "import \"sql\"\nsql.to(driverName: \"x\")",
+        "import \"influxdata/influxdb/monitor\"\nimport \"array\"\narray.from(rows: [{a: 1}]) |> monitor.log()",
+        "import (\n \"array\"\n \"influxdata/influxdb/monitor\"\n)\narray.from(rows: [{a: 1}])",
+        "import m \"influxdata/influxdb/monitor\"\nm.log()",
+        "from(host: \"http://elsewhere\", bucket: \"a\") |> range(start: -1h)")) {
       try (NodeHarness h = influx.query(Map.of("query", q), influx.v2()).simulating(true).start()) {
         h.send("{\"keep\":1}");
         assertThat(h.next("out").payload().toString()).isEqualTo("{\"keep\":1}");
       }
     }
     assertThat(influx.fake.seen()).isEmpty();
+  }
+
+  @Test
+  void simulatedRunsAFluxQueryWhoseImportsAreAllReadOnly() {
+    influx.queryAnswer = s -> csv(CSV);
+    try (NodeHarness h = influx.query(Map.of("query", "import \"array\"\nimport \"math\"\narray.from(rows: [{a: 1}])"), influx.v2()).simulating(true).start()) {
+      h.send("{}");
+      assertThat(h.next("out").payload().size()).isEqualTo(2);
+    }
+    assertThat(influx.fake.seen("POST", "/api/v2/query")).hasSize(1);
   }
 
   @Test
