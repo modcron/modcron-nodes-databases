@@ -18,7 +18,6 @@
     <!-- The Node API this module is built for (the parent's is for modules not yet moved up). -->
     <modcron.node-api.version>0.7.0</modcron.node-api.version>
     <mongodb-driver.version>5.17.0</mongodb-driver.version>
-    <flapdoodle.version>5.0.0</flapdoodle.version>
     <asm.version>9.11.1</asm.version>
   </properties>
 
@@ -49,13 +48,6 @@
       <groupId>com.modcron</groupId>
       <artifactId>modcron-node-testing</artifactId>
       <version>${modcron.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <!-- The real mongod the tests start on this machine (flapdoodle downloads the official binary once). -->
-    <dependency>
-      <groupId>de.flapdoodle.embed</groupId>
-      <artifactId>de.flapdoodle.embed.mongo</artifactId>
-      <version>${flapdoodle.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

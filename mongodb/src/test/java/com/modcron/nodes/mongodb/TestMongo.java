@@ -7,15 +7,6 @@ import com.mongodb.ServerAddress;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
-import de.flapdoodle.commons.reverse.TransitionWalker;
-import de.flapdoodle.commons.reverse.transitions.Start;
-import de.flapdoodle.embed.mongo.commands.MongodArguments;
-import de.flapdoodle.embed.mongo.config.Net;
-import de.flapdoodle.embed.mongo.config.Storage;
-import de.flapdoodle.embed.mongo.distribution.Version;
-import de.flapdoodle.embed.mongo.transitions.Mongod;
-import de.flapdoodle.embed.mongo.transitions.RunningMongodProcess;
-import de.flapdoodle.embed.process.io.ProcessOutput;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.net.ServerSocket;
@@ -28,9 +19,10 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
- * A real mongod for the tests, started on this machine by flapdoodle's embedded MongoDB (it downloads
- * the official binary once), on loopback, and stopped when the tests end: never a stand-in. By
- * default it is a one-node replica set (so change streams work) without sign-in; {@link #ownServer()}
+ * A real mongod for the tests, supplied by whoever runs them (see {@link #mongodPath()}; the SSPL means this build
+ * never fetches it), started on loopback and stopped when the tests end: never a stand-in. Without one the tests
+ * that use it are skipped, saying so. By
+default it is a one-node replica set (so change streams work) without sign-in; {@link #ownServer()}
  * gives a class a server of its own (to stop and start it); {@link #withSignIn()} gives a standalone
  * server that needs a user and password ({@link #USER}, {@link #PASSWORD}). Each class gets a fresh
  * database.
@@ -99,7 +91,7 @@ final class TestMongo implements BeforeAllCallback {
     final int port;
     final boolean signIn;
     final boolean replicated;
-    TransitionWalker.ReachedState<RunningMongodProcess> running;
+    Process running;
     final java.nio.file.Path dir;
 
     final Path certificates;
@@ -120,18 +112,31 @@ final class TestMongo implements BeforeAllCallback {
     }
 
     void begin() {
-      var args = MongodArguments.defaults().withParams(java.util.Map.of("enableTestCommands", "1"));
-      if (signIn) args = args.withAuth(true);
-      else if (replicated) args = args.withReplication(Storage.of("rs0", 0));
-      if (certificates != null) args = args.withArgs(java.util.Map.of("--config", tlsConfig().toString()));
-      Mongod m =
-          Mongod.builder()
-              .net(Start.to(Net.class).initializedWith(Net.of("127.0.0.1", port, false)))
-              .mongodArguments(Start.to(MongodArguments.class).initializedWith(args))
-              .processOutput(Start.to(ProcessOutput.class).initializedWith(ProcessOutput.silent()))
-              .databaseDir(Start.to(de.flapdoodle.embed.mongo.types.DatabaseDir.class).initializedWith(de.flapdoodle.embed.mongo.types.DatabaseDir.of(dir)))
-              .build();
-      running = m.start(Version.Main.V7_0);
+      List<String> cmd = new java.util.ArrayList<>(List.of(mongodPath(), "--dbpath", dir.toString(), "--port", String.valueOf(port), "--bind_ip", "127.0.0.1",
+          "--setParameter", "enableTestCommands=1", "--nounixsocket", "--logpath", dir.resolve("mongod.log").toString()));
+      if (signIn) cmd.add("--auth");
+      else if (replicated) cmd.addAll(List.of("--replSet", "rs0"));
+      if (certificates != null) cmd.addAll(List.of("--config", tlsConfig().toString()));
+      try {
+        running = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+      } catch (IOException e) {
+        throw new IllegalStateException("Cannot start the mongod at " + mongodPath() + ": " + e.getMessage(), e);
+      }
+      // up when it takes a connection
+      for (int i = 0; i < 300; i++) {
+        if (!running.isAlive()) throw new IllegalStateException("mongod ended at once (exit " + running.exitValue() + "); see " + dir.resolve("mongod.log"));
+        try (java.net.Socket s = new java.net.Socket()) {
+          s.connect(new java.net.InetSocketAddress("127.0.0.1", port), 200);
+          return;
+        } catch (IOException notYet) {
+          try {
+            Thread.sleep(100);
+          } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+          }
+        }
+      }
+      throw new IllegalStateException("mongod did not take connections");
     }
 
     /** mongod's own configuration file for TLS: required, the certificate its own chain of trust, no client certificates asked for. */
@@ -147,8 +152,18 @@ final class TestMongo implements BeforeAllCallback {
     }
 
     void stop() {
-      if (running != null) running.close();
+      Process r = running;
       running = null;
+      if (r == null) return;
+      r.destroy();
+      try {
+        if (!r.waitFor(30, TimeUnit.SECONDS)) {
+          r.destroyForcibly();
+          r.waitFor(10, TimeUnit.SECONDS);
+        }
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+      }
     }
 
     void startAgain() {
@@ -208,8 +223,20 @@ final class TestMongo implements BeforeAllCallback {
     }
   }
 
+  /** The mongod the tests are given: the system property modcron.test.mongod or the environment variable MONGOD, a path to the executable; null if none. */
+  static String mongodPath() {
+    String p = System.getProperty("modcron.test.mongod");
+    if (p == null || p.isBlank()) p = System.getenv("MONGOD");
+    return p == null || p.isBlank() ? null : p.strip();
+  }
+
   @Override
   public void beforeAll(ExtensionContext context) {
+    // mongod is licensed under the SSPL: a test tool the person running the tests supplies, never fetched by the build
+    org.junit.jupiter.api.Assumptions.assumeTrue(
+        mongodPath() != null && java.nio.file.Files.isExecutable(Path.of(mongodPath())),
+        "Skipped: no mongod to test against. Give the path of a MongoDB 7.0 or later mongod in the environment variable MONGOD"
+            + " (or -Dmodcron.test.mongod=...); the tests start it on loopback and stop it again.");
     ExtensionContext.Store store = (own ? context : context.getRoot()).getStore(ExtensionContext.Namespace.create(TestMongo.class));
     server = store.computeIfAbsent(own ? "own-server-" + signIn + standalone + tls : "server", k -> new Server(signIn, standalone, tls), Server.class);
     database = "t_" + context.getRequiredTestClass().getSimpleName().toLowerCase(Locale.ROOT) + "_" + NUMBER.incrementAndGet();

@@ -55,8 +55,7 @@ Each module is versioned on its own and released on its own. A release is tagged
   now and says so; the changes in between are missed.
 
 **Beta: not tried against a real MongoDB server beyond the test mongod.** It bundles the official MongoDB Java driver (Apache-2.0), relocated under `com.modcron.mongodb.shaded`; see
-[NOTICE](NOTICE). Its tests start a real mongod (one-node replica set, standalone, with sign-in and with TLS) on
-loopback, from flapdoodle's embedded MongoDB, which downloads the official mongod (SSPL-licensed; a test tool only, never shipped or committed) once into `~/.embedmongo` and stops it when the tests end. To run them: `mvn verify` in `mongodb/` on a machine that can reach `fastdl.mongodb.org` the first time (Linux x86-64, Java 26 or newer, about 100 MB of disk for the download).
+[NOTICE](NOTICE). Its tests need a real `mongod`, which you supply: **mongod is licensed under the SSPL, so this build never downloads it.** Give the path of a MongoDB 7.0 or later `mongod` executable in the environment variable `MONGOD` (or `-Dmodcron.test.mongod=/path/to/mongod`); the tests start it on loopback (a one-node replica set, a standalone, one with sign-in, two with TLS) and stop it again. Without it the tests that need it are skipped, saying so, and the draft-check, settings and jar-contents tests still run: `MONGOD=/usr/bin/mongod mvn verify` in `mongodb/`.
 
 The PostgreSQL plugin is built for Node API 0.5: it loads on a Modcron server with Node API 0.5 or a later 0.x; a server with an
 older Node API (0.4) refuses it.
