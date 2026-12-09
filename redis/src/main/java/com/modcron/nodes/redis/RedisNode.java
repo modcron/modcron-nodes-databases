@@ -467,13 +467,19 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
   }
 
   private NodeError tooBig(long limit, long announced, String operation) {
+    String size = (limit >> 10) + " KiB)" + (announced > 0 ? " (a value of " + String.format("%,d", announced) + " bytes)" : "");
+    if (operation.equals("command"))
+      // the command was sent and has run: only its reply was refused
+      return new NodeError(
+          "The reply is larger than Largest reply ("
+              + size
+              + ": it was not read past the limit and nothing was sent on. The command itself ran and its effect stands:"
+              + " a command that removes what it returns (GETDEL, LPOP, RPOP, SPOP …) has removed it, and the value is not"
+              + " handed back. The connection was closed. Raise Largest reply, or read first with a command that does not remove.");
     return new NodeError(
         "The reply is larger than Largest reply ("
-            + (limit >> 10)
-            + " KiB)"
-            + (announced > 0 ? " (a value of " + String.format("%,d", announced) + " bytes)" : "")
+            + size
             + ": it was not read past the limit and nothing was sent on. The connection was closed."
-            + (operation.equals("command") ? " A command that only reads is safe to run again with a larger limit." : "")
             + (operation.equals("list-pop") ? " (An element is never taken from the list while it is over the limit.)" : ""));
   }
 

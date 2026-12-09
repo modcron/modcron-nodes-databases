@@ -138,4 +138,27 @@ class ReplyLimitTest {
       assertThat(get.nextError().error().what()).startsWith("The reply is larger than Largest reply (1 KiB)");
     }
   }
+
+  @Test
+  void aRawCommandWhoseReplyIsOverTheLimitSaysItRanAndItsEffectStands() {
+    try (Jedis j = REDIS.jedis()) {
+      j.set("gone", big(3 << 20));
+      j.rpush("popped", big(3 << 20));
+    }
+    try (var getdel = node(config("command", "command", "GETDEL", "arguments", List.of("gone")));
+        var lpop = node(config("command", "command", "LPOP", "arguments", List.of("popped")))) {
+      getdel.send("{}");
+      String what = getdel.nextError().error().what();
+      assertThat(what)
+          .startsWith("The reply is larger than Largest reply (1024 KiB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The command itself ran and its effect stands:")
+          .contains("GETDEL, LPOP, RPOP, SPOP")
+          .doesNotContain("safe to run again");
+      lpop.send("{}");
+      assertThat(lpop.nextError().error().what()).contains("The command itself ran and its effect stands");
+      try (Jedis j = REDIS.jedis()) {
+        assertThat(j.exists("gone")).as("GETDEL ran: the value is gone").isFalse();
+        assertThat(j.llen("popped")).isZero();
+      }
+    }
+  }
 }
