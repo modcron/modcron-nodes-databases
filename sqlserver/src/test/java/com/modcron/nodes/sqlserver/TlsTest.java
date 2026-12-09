@@ -42,8 +42,8 @@ class TlsTest {
       // the pool tries for its whole wait before it gives up
       String what = h.poll("error", java.time.Duration.ofSeconds(30)).error().what();
       assertThat(what)
-          .contains("TLS: its certificate is not trusted by this server or does not name the host")
-          .contains("modcron.tls.extra-certificates")
+          .contains("TLS: its certificate is not trusted by Java's own certificate authorities on this server")
+          .contains("are not used for SQL Server yet")
           .contains("Don't check the server's certificate")
           .doesNotContain("127.0.0.1")
           .doesNotContain(String.valueOf(SQL.port()))
@@ -83,7 +83,7 @@ class TlsTest {
     for (String tls : List.of("require")) {
       assertThat(lines).contains(tls + " localhost: {\"e\":\"TRUE\"}");
       assertThat(lines.stream().filter(l -> l.startsWith(tls + " 127.0.0.1: ")).findFirst().orElseThrow())
-          .contains("TLS: its certificate is not trusted by this server or does not name the host");
+          .contains("TLS: its certificate is not trusted by Java's own certificate authorities on this server");
     }
   }
 
@@ -103,9 +103,8 @@ class TlsTest {
 
   /**
    * Runs {@link TlsVerifiedMain} in a JVM that trusts the server's certificate. On a server,
-   * modcron.tls.extra-certificates is put into the JVM's default trust at start, which both a
-   * running node and a test run use; the harness has no server to do that, so a checked TLS test
-   * runs in a JVM given this truststore instead.
+   * the driver checks the certificate against Java's own trust (its cacerts, or javax.net.ssl.trustStore),
+   * so the checked TLS test runs in a JVM given this truststore.
    */
   static List<String> verified(Path dir) throws Exception {
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";

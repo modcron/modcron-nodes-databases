@@ -52,13 +52,13 @@ public record SqlServerService(
                     + " disable: the data is not encrypted (the driver still encrypts the sign-in,"
                     + " without checking the server's certificate, which only keeps it from being"
                     + " read in passing). Whenever TLS is used, the server's certificate is checked"
-                    + " against the authorities this Modcron server trusts (Java's own, and those"
-                    + " in modcron.tls.extra-certificates) and its name against Host, unless 'Don't"
-                    + " check the server's certificate' is on; one that fails is refused. A SQL"
-                    + " Server that has no certificate of its own makes one for itself, which no"
-                    + " authority signed: put that certificate in modcron.tls.extra-certificates,"
-                    + " or turn on 'Don't check the server's certificate'. Without TLS the data can"
-                    + " be read on the way.")
+                    + " against Java's own authorities and its name against Host, unless 'Don't"
+                    + " check the server's certificate' is on; one that fails is refused. For SQL"
+                    + " Server the authorities are Java's own only: those added in"
+                    + " modcron.tls.extra-certificates are not used for SQL Server yet. A SQL Server"
+                    + " that has no certificate of its own makes one for itself, which no authority"
+                    + " signed: turn on 'Don't check the server's certificate' for it. Without TLS"
+                    + " the data can be read on the way.")
         String tls,
     @Field(
             label = "Don't check the server's certificate",
@@ -66,9 +66,9 @@ public record SqlServerService(
             defaultValue = "false",
             help =
                 "Off (the default): with TLS, the database server's certificate must come from an"
-                    + " authority this server trusts and name Host. On: it is not checked at all"
+                    + " authority Java trusts and name Host. On: it is not checked at all"
                     + " (any issuer, self-signed, expired, any name), for a database whose"
-                    + " certificate cannot be put in modcron.tls.extra-certificates. Anyone on the"
+                    + " certificate Java does not trust. Anyone on the"
                     + " network path could then read or change the traffic, the password"
                     + " included. Has an effect only with TLS. The draft check and the log of each"
                     + " node using this service say so.")
