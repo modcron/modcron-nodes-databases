@@ -64,6 +64,44 @@ class UnsupportedOptionsTest {
   }
 
   @Test
+  void aUnixSocketHostIsRefusedInAConnectionString() {
+    for (String cs :
+        new String[] {
+          "mongodb://%2Ftmp%2Fmongo.sock/app",
+          "mongodb://secret-user:secret-pw@%2Fvar%2Frun%2Fmongodb-27017.sock/app?retryWrites=true",
+          "mongodb://db1.example.com:27017,%2ftmp%2Fm.sock/app",
+          "mongodb://mongo.sock/app",
+          "mongodb://%2Ftmp%2Fmongo.sock"
+        }) {
+      assertThatThrownBy(() -> service(cs).settings())
+          .as(cs)
+          .isInstanceOf(NodeError.class)
+          .satisfies(
+              e ->
+                  assertThat(e.getMessage())
+                      .contains("Unix socket")
+                      .doesNotContain("secret-pw")
+                      .doesNotContain("secret-user")
+                      .doesNotContain("/tmp")
+                      .doesNotContain("db1.example.com"));
+    }
+  }
+
+  @Test
+  void aUnixSocketInTheHostFieldIsRefusedAndOrdinaryHostsAreNot() throws Exception {
+    for (String host : new String[] {"/tmp/mongo.sock", "mongo.sock", "db.sock", "%2Ftmp%2Fm.sock"}) {
+      MongodbService s = new MongodbService(null, host, null, null, null, null, null, "app", false, false, null, null);
+      assertThatThrownBy(s::settings).as(host).isInstanceOf(NodeError.class).hasMessageContaining("Unix socket");
+    }
+    for (String host : new String[] {"db.example.com", "127.0.0.1", "sockets.example.com", "socket"}) {
+      MongodbService s = new MongodbService(null, host, null, null, null, null, null, "app", false, false, null, null);
+      assertThat(s.settings().host()).isEqualTo(host);
+    }
+    assertThat(service("mongodb://db1.example.com:27017,db2.example.com/app").settings().database()).isEqualTo("app");
+    assertThat(service("mongodb+srv://u:p@cluster.example.net/app").settings().database()).isEqualTo("app");
+  }
+
+  @Test
   void whatTheDriverHasIsStillAccepted() throws Exception {
     for (String ok :
         new String[] {

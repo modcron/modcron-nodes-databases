@@ -101,6 +101,35 @@ record Settings(
     }
   }
 
+  /** The words for a host that is a Unix socket: the driver's socket library is not bundled. */
+  static final String UNIX_SOCKET_WORDS =
+      "The MongoDB service names a Unix socket as its host (a path such as %2Ftmp%2Fmongo.sock, or a name ending in .sock),"
+          + " which this plugin does not support; use a host name or an address and a port.";
+
+  /** Whether a host is a Unix socket: a path (written %2F... in a connection string), or a name ending in .sock. */
+  static boolean unixSocketName(String host) {
+    String h = decoded(host).strip();
+    return h.startsWith("/") || h.toLowerCase(Locale.ROOT).endsWith(".sock");
+  }
+
+  /** Whether the hosts of a mongodb:// connection string include a Unix socket. */
+  static boolean unixSocketHost(String connectionString) {
+    int scheme = connectionString.indexOf("://");
+    if (scheme < 0) return false;
+    String rest = connectionString.substring(scheme + 3);
+    int end = rest.length();
+    for (char stop : new char[] {'/', '?'}) {
+      int i = rest.indexOf(stop);
+      if (i >= 0 && i < end) end = i;
+    }
+    String authority = rest.substring(0, end);
+    authority = authority.substring(authority.lastIndexOf('@') + 1);
+    for (String host : authority.split(",")) {
+      if (unixSocketName(host)) return true;
+    }
+    return false;
+  }
+
   /**
    * The words for a connection-string option this plugin's driver cannot honour, or null. The driver
    * is bundled without its optional parts (snappy and zstd compression, AWS and OIDC sign-in, the Netty
@@ -109,6 +138,7 @@ record Settings(
    * {@code zlib} for compressors is fine. Never quotes the string: it may hold a secret.
    */
   static String unsupportedOption(String connectionString) {
+    if (unixSocketHost(connectionString)) return UNIX_SOCKET_WORDS;
     int q = connectionString.indexOf('?');
     if (q < 0) return null;
     for (String pair : connectionString.substring(q + 1).split("&")) {

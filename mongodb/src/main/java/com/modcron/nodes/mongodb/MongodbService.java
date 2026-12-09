@@ -38,7 +38,8 @@ public record MongodbService(
                     + " and the like have no effect): put an authority in"
                     + " modcron.tls.extra-certificates instead. Not supported, and refused in"
                     + " words: compressors=snappy or zstd (zlib is fine), authMechanism=MONGODB-AWS"
-                    + " or MONGODB-OIDC, and streamType=netty.")
+                    + " or MONGODB-OIDC, streamType=netty, and a Unix socket as a host (a path such as"
+                    + " %2Ftmp%2Fmongo.sock, or a name ending in .sock).")
         String connectionString,
     @Field(
             label = "Host",
@@ -132,6 +133,7 @@ public record MongodbService(
     String rs = replicaSet == null ? "" : replicaSet.strip();
     if (cs.isEmpty()) {
       if (h.isEmpty()) throw new NodeError("The MongoDB service has neither a Connection string nor a Host.");
+      if (Settings.unixSocketName(h)) throw new NodeError(Settings.UNIX_SOCKET_WORDS);
       if (h.contains("/") || h.contains("@") || h.contains("?") || h.contains(","))
         throw new NodeError("The MongoDB service's Host is one host name or address only, such as db.example.com.");
       if (p < 1 || p > 65535) throw new NodeError("The MongoDB service's Port is 1 to 65535.");
