@@ -23,6 +23,7 @@
     <module>influxdb</module>
     <module>mongodb</module>
     <module>mysql</module>
+    <module>sqlserver</module>
   </modules>
 
   <properties>
