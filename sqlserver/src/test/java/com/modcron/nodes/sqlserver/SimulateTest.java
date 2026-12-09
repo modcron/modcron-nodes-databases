@@ -51,7 +51,9 @@ class SimulateTest {
         "SELECT 1 DELETE FROM kept",
         "SELECT * FROM OPENROWSET('SQLNCLI', 'Server=elsewhere;', 'SELECT 1')",
         "SELECT 1 EXEC sp_who",
-        "SELECT 1 UPDATE kept SET n = 0")) {
+        "SELECT 1 UPDATE kept SET n = 0",
+        "SELECT 1; SELECT 2",
+        "WITH x AS (SELECT 1 AS a) INSERT INTO written SELECT a FROM x")) {
       try (var h = simulated(Map.of("sql", sql))) {
         h.send("{}");
         JsonNode shown = h.next("out").payload();
@@ -84,10 +86,14 @@ class SimulateTest {
   }
 
   @Test
-  void aSelectBatchWithSeveralResultsRunsAndShowsTheFirst() {
-    try (var h = simulated(Map.of("sql", "SELECT n FROM kept WHERE n > 18 ORDER BY n; SELECT 1 AS other"))) {
+  void aSingleWithSelectRunsAndABatchOfSeveralStatementsIsOnlyShown() {
+    try (var h = simulated(Map.of("sql", "WITH big AS (SELECT n FROM kept WHERE n > 18) SELECT n FROM big ORDER BY n;"))) {
       h.send("{}");
       assertThat(h.next("out").payload().toString()).isEqualTo("[{\"n\":19},{\"n\":20}]");
+    }
+    try (var h = simulated(Map.of("sql", "SELECT n FROM kept WHERE n > 18 ORDER BY n; SELECT 1 AS other"))) {
+      h.send("{}");
+      assertThat(h.next("out").payload().get("simulated").asString()).startsWith("Not run in a test run");
     }
   }
 }

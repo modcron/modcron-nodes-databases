@@ -53,13 +53,15 @@ final class SqlText {
     }
 
     /**
-     * Whether it is a plain read, the only thing a test run executes: it starts with SELECT, and
-     * none of the words that write, call, change the session or reach beyond the database appear
-     * in it (a batch can hold more than one statement without a {@code ;}). {@code NEXT VALUE FOR}
-     * takes a sequence's next number, which a rollback does not give back.
+     * Whether it is a plain read, the only thing a test run executes: one statement that starts
+     * with SELECT or WITH (no {@code ;} but a last one, so no second statement), and none of the
+     * words that write, call, change the session or reach beyond the database appear in it (a
+     * batch can hold more than one statement without a {@code ;}). {@code NEXT VALUE FOR} takes a
+     * sequence's next number, which a rollback does not give back.
      */
     boolean isPlainSelect() {
-      if (words.isEmpty() || !words.get(0).equals("select")) return false;
+      if (words.isEmpty() || !(words.get(0).equals("select") || words.get(0).equals("with"))) return false;
+      for (int i = 0; i < words.size() - 1; i++) if (words.get(i).equals(";")) return false;
       for (String w : words) if (NOT_IN_A_READ.contains(w)) return false;
       for (int i = 0; i + 1 < words.size(); i++)
         if (words.get(i).equals("next") && words.get(i + 1).equals("value")) return false;
@@ -165,6 +167,9 @@ final class SqlText {
               fromLine,
               fromCol);
         i = j;
+      } else if (c == ';') {
+        words.add(";");
+        i++;
       } else {
         i++;
       }

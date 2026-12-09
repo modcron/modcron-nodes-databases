@@ -74,7 +74,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " not at all: more than Most rows, or more than about 4 MiB, goes to the error output"
             + " in words, and the batch's changes are rolled back. A batch that may have reached"
             + " the database is never sent again. Errors go to the error output with SQL Server's"
-            + " own message, its error number and SQLSTATE. In a test run only a plain SELECT"
+            + " own message, its error number and SQLSTATE. In a test run only a single plain SELECT (or WITH … SELECT)"
             + " runs, in a transaction that is rolled back, showing its first 5 rows; anything"
             + " else shows the SQL and the values it would bind. Types: numbers and bit as JSON"
             + " numbers and booleans (bigint, decimal, numeric and money exact, also past 2^53,"
@@ -777,8 +777,8 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       ObjectNode shown = F.objectNode();
       shown.put(
           "simulated",
-          "Not run in a test run: only a plain SELECT with Result rows or first-row runs, in a"
-              + " transaction that is rolled back (nothing with INTO, NEXT VALUE FOR, EXEC,"
+          "Not run in a test run: only a single plain SELECT (or WITH … SELECT) with Result rows or first-row runs, in a"
+              + " transaction that is rolled back (no second statement, nothing with INTO, NEXT VALUE FOR, EXEC,"
               + " OPENROWSET, OPENQUERY or a statement that writes). This is what would be sent.");
       shown.put("sql", bound.batch().text());
       ObjectNode values = shown.putObject("parameters");

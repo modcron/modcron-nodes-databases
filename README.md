@@ -102,7 +102,7 @@ Cluster, Sentinel and RESP3 with client-side caching are not supported: the serv
   the row count on the message. The SQL is never filled in from the message. A result is whole or refused in words
   (also a single huge text or binary value); a batch that may have reached the database is never sent again.
   Integers, `decimal`, `numeric` and `money` are exact JSON numbers; `datetimeoffset` keeps its own offset; the
-  other date and time types are ISO 8601 without a zone. In a test run only a plain SELECT runs (SQL Server has no
+  other date and time types are ISO 8601 without a zone. In a test run only a single plain SELECT (or WITH … SELECT, no second statement) runs (SQL Server has no
   read-only transaction, so it runs in a transaction that is rolled back, and a SELECT with `INTO`, `NEXT VALUE
   FOR`, `OPENROWSET` or the like, or anything else that is not a plain read, is shown and not run); the node
   type is not simulate-safe, so a test run is confirmed first. Use a login that can only read for the SELECTs a

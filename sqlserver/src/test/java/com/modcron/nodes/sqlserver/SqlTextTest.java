@@ -63,11 +63,12 @@ class SqlTextTest {
   void aPlainSelectIsOnlyAReadThatTakesNothingBeyondTheDatabase() {
     for (String ok : List.of(
         "SELECT 1", "  -- c\n select a, b from t where x = :x order by a offset 5 rows fetch next 5 rows only",
-        "SELECT [update], \"delete\", 'insert into x' FROM t", "SELECT COUNT(*) FROM a JOIN b ON a.id = b.id")) {
+        "SELECT [update], \"delete\", 'insert into x' FROM t", "SELECT COUNT(*) FROM a JOIN b ON a.id = b.id",
+        "WITH x AS (SELECT 1 AS a) SELECT * FROM x;", "SELECT ';' AS semicolon -- ; in a comment\n;")) {
       assertThat(batch(ok).isPlainSelect()).as(ok).isTrue();
     }
     for (String bad : List.of(
-        "WITH x AS (SELECT 1 AS a) SELECT * FROM x", "INSERT INTO t VALUES (1)", "SELECT a INTO b FROM t", "SELECT NEXT VALUE FOR s",
+        "WITH x AS (SELECT 1 AS a) INSERT INTO t SELECT * FROM x", "WITH x AS (SELECT 1 AS a) DELETE FROM x", "SELECT 1; SELECT 2", ";SELECT 1", "INSERT INTO t VALUES (1)", "SELECT a INTO b FROM t", "SELECT NEXT VALUE FOR s",
         "SELECT 1 DELETE FROM t", "SELECT 1; EXEC p", "SELECT * FROM OPENQUERY(s, 'x')", "SELECT * FROM OpenRowset(x)",
         "SELECT 1 SET x = 1", "SELECT 1 DROP TABLE t", "SELECT 1 WAITFOR DELAY '1'", "SELECT 1 BACKUP DATABASE d", "", "-- only a comment")) {
       assertThat(batch(bad).isPlainSelect()).as(bad).isFalse();
