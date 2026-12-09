@@ -637,8 +637,8 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
       MongoClient client = client(host);
       try {
         result = run(client, p, name, limit, memory, false);
-      } catch (NodeError e) {
-        throw e;
+      } catch (NodeError | com.modcron.node.TriggerDisabled e) {
+        throw e; // the server's own words (no room in working memory, stopped): never wrapped
       } catch (RuntimeException e) {
         throw refusal(e, p, limit, link == null ? null : link.lastTrouble(), host);
       }
@@ -864,6 +864,8 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     try (Clients.Owned owned = Clients.openOwned(settings, tls, limit + 10)) {
       try {
         result = run(owned.client(), p, collection, limit, memory, true);
+      } catch (com.modcron.node.TriggerDisabled e) {
+        throw e;
       } catch (RuntimeException e) {
         String cause = Failures.notSent(e, owned.lastTrouble()) ? Failures.connectCause(e, owned.lastTrouble()) : null;
         if (cause != null) throw new NodeError("Not run: Cannot reach the database of service " + serviceName + ": " + cause + ".", e);
