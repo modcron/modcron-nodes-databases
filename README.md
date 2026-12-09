@@ -54,7 +54,7 @@ Each module is versioned on its own and released on its own. A release is tagged
   if the server stops between sending and saving it). If the server no longer has that place, the node goes on from
   now and says so; the changes in between are missed.
 
-It bundles the official MongoDB Java driver (Apache-2.0), relocated under `com.modcron.mongodb.shaded`; see
+**Beta: not tried against a real MongoDB server beyond the test mongod.** It bundles the official MongoDB Java driver (Apache-2.0), relocated under `com.modcron.mongodb.shaded`; see
 [NOTICE](NOTICE). Its tests start a real mongod (one-node replica set, standalone, with sign-in and with TLS) on
 loopback, from flapdoodle's embedded MongoDB, which downloads the official mongod (SSPL-licensed; a test tool only, never shipped or committed) once into `~/.embedmongo` and stops it when the tests end. To run them: `mvn verify` in `mongodb/` on a machine that can reach `fastdl.mongodb.org` the first time (Linux x86-64, Java 26 or newer, about 100 MB of disk for the download).
 

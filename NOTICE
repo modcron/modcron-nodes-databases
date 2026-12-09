@@ -34,6 +34,11 @@ modcron-nodes-mongodb (mongodb/)
   (org.mongodb:mongodb-driver-sync, mongodb-driver-core, bson, bson-record-codec)
     Copyright (c) MongoDB, Inc. Apache License 2.0. Relocated to com.modcron.mongodb.shaded.mongodb and
     com.modcron.mongodb.shaded.bson. See LICENSES/mongodb-driver-Apache-2.0.txt. https://www.mongodb.com/docs/drivers/java/sync/
+  For its tests only (never in the jar, never committed), the build fetches flapdoodle's embedded MongoDB
+  (de.flapdoodle.embed:de.flapdoodle.embed.mongo, Apache License 2.0), which downloads the official mongod from
+  fastdl.mongodb.org once, into ~/.embedmongo, and the tests start it on loopback and stop it again. mongod is
+  licensed under the Server Side Public License (SSPL) by MongoDB, Inc.; it is a local test tool only and is not
+  part of this plugin or distributed with it.
 
 modcron-nodes-influxdb (influxdb/)
   Modcron plugin kit 0.1.0 (com.modcron:modcron-plugin-kit)
