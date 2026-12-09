@@ -110,7 +110,7 @@ It is built for Node API 0.7. It bundles the plugin kit only (Apache-2.0, reloca
 - **MySQL / MariaDB database** (service `mysql`): host, port (3306), database, user, password (kept in the secrets
   store), TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the
   service says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). One driver, MariaDB
-  Connector/J, serves both servers.
+  Connector/J, serves both servers. Sign-in is by password (`caching_sha2_password`, `mysql_native_password`, `sha256_password` over TLS, `client_ed25519`); a server that asks for another method (WebAuthn, LDAP SASL, Windows SSPI) is refused in words, naming the method, not with a driver error.
 - **MySQL Query**: runs the node's own SQL with values from the message bound to `:name` parameters, prepared on the
   server so they travel apart from the SQL, and puts the rows, the first row or the row count on the message. The SQL
   is never filled in from the message. A result is whole or refused in words; a statement that may have reached the

@@ -120,12 +120,34 @@ final class MysqlDataSource implements DataSource, AutoCloseable {
     Connection c;
     try {
       c = DRIVER.connect(url, properties);
+    } catch (LinkageError missing) {
+      // The driver reached for a part this plugin does not bundle (an Error, which nothing above
+      // catches: the pool would only say that no connection came free).
+      throw new MissingPart(missingPart(missing), missing);
     } finally {
       t.setContextClassLoader(before);
       TlsSockets.clear(); // a thread that lives on must not hold what a failed connect left
     }
     if (c == null) throw new SQLException("The MySQL driver did not take the address");
     return c;
+  }
+
+  /** A connection that cannot be made because the driver needs a part this plugin does not include. */
+  static final class MissingPart extends SQLException {
+    private static final long serialVersionUID = 1L;
+
+    MissingPart(String words, Throwable cause) {
+      super(words, cause);
+    }
+  }
+
+  /** The words for a driver part that is not in this plugin; never the address or a secret. */
+  static String missingPart(LinkageError e) {
+    String said = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+    if (said.contains("win32") || said.contains("waffle") || said.contains("jna") || said.contains("sspi")) {
+      return "The driver needs Windows SSPI sign-in support, which this plugin does not include: use password sign-in for the user";
+    }
+    return "The MySQL driver needs a part this plugin does not include, so it cannot sign in this way: use password sign-in for the user";
   }
 
   @Override
