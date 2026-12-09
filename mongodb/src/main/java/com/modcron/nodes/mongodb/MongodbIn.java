@@ -269,9 +269,11 @@ public class MongodbIn implements TriggerNode<MongodbIn.Config> {
         if (stopping) break;
         if (lostPosition(e) && position.read() != null) {
           // the server no longer has the saved place (its change log has moved past it, or it is no token of it)
+          java.time.Instant since = position.savedAt();
+          String gap = since == null ? "changes made while it was away are missed" : "changes since " + java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(java.time.ZoneOffset.UTC).format(since) + " UTC may have been missed";
           position.clear();
-          host.log().warn("The server no longer has the saved place in the change stream of " + collection + "; going on from now. Changes made while the node was away are missed.");
-          host.alarm("Went on from now in the change stream of " + collection + ": the server no longer had the node's saved place, so changes made while it was away are missed.");
+          host.log().warn("The server no longer has the saved place in the change stream of " + collection + "; going on from now. Changes made while the node was away are missed (" + gap + ").");
+          host.alarm("Went on from now in the change stream of " + collection + ": the server no longer had the node's saved place, so " + gap + ".");
           alarmUp = true;
           lostPlace = true;
           continue;

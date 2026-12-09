@@ -127,7 +127,7 @@ class ChangeStreamTest {
     position.write(new org.bson.BsonDocument("_data", new org.bson.BsonString(altered)));
     try (var h = watch("lost")) {
       var alarm = h.awaitAlarm();
-      assertThat(alarm.text()).contains("Went on from now").contains("changes made while it was away are missed");
+      assertThat(alarm.text()).contains("Went on from now").containsPattern("changes since \\d\\d:\\d\\d UTC may have been missed");
       assertThat(h.log()).anyMatch(l -> l.contains("no longer has the saved place"));
       watching(h, 2); // it is watching again, from now
       MONGO.insert("lost", "{_id: 9}");

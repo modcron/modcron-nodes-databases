@@ -40,12 +40,24 @@ final class ResumePosition {
     }
   }
 
+  /** When the token was saved, or null if that is not known. */
+  java.time.Instant savedAt() {
+    try {
+      if (!Files.isRegularFile(file)) return null;
+      BsonDocument d = BsonDocument.parse(Files.readString(file, StandardCharsets.UTF_8));
+      return d.isNumber("savedAt") ? java.time.Instant.ofEpochMilli(d.getNumber("savedAt").longValue()) : null;
+    } catch (IOException | RuntimeException e) {
+      return null;
+    }
+  }
+
   /** Keeps the token; false if it could not be written. */
   boolean write(BsonDocument token) {
     try {
       BsonDocument d = new BsonDocument();
       d.put("fingerprint", new org.bson.BsonString(fingerprint));
       d.put("token", token);
+      d.put("savedAt", new org.bson.BsonInt64(System.currentTimeMillis()));
       Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
       Files.writeString(tmp, d.toJson(), StandardCharsets.UTF_8);
       try {
