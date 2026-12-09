@@ -18,6 +18,7 @@ Each module is versioned on its own and released on its own. A release is tagged
   TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the service
   says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). Query nodes whose services have
   the same settings share one pool.
+- **Sign-in:** password (scram or md5) and the server's own TLS. **SSPI sign-in** (Windows, `sspi` in `pg_hba.conf`) is not supported: a server that asks for it is refused in words ("The server asks for SSPI sign-in, which this plugin does not do: use password (scram) sign-in…"), not with a driver error.
 - **PostgreSQL Query**: runs the node's own SQL with values from the message bound to `:name` parameters, and puts
   the rows, the first row or the row count on the message. The SQL is never filled in from the message. A result is
   whole or refused in words; a statement that may have reached the database is never sent again. Integers

@@ -23,6 +23,7 @@ final class Failures {
   /** Why a connection could not be made, or null if the failure was not in connecting. */
   static String connectCause(Throwable t) {
     for (Throwable c = t; c != null; c = c.getCause()) {
+      if (c instanceof PgDataSource.MissingPart m) return m.getMessage(); // in words, no address
       if (c instanceof UnknownHostException) return "its host name is not known";
       if (c instanceof SSLHandshakeException h && hasCertificateCause(h))
         return "TLS: its certificate is not trusted by this server or does not name the host (put"
@@ -53,6 +54,57 @@ final class Failures {
       }
     }
     return null;
+  }
+
+
+  /** HikariCP's own words when a node waited for a free connection: "(total=4, active=4, idle=0, waiting=1)". */
+  private static final java.util.regex.Pattern POOL_FIGURES =
+      java.util.regex.Pattern.compile("\\(total=(\\d+), active=(\\d+)");
+
+  /**
+   * Whether the failure is a real wait for a connection of the pool (every one it may open is in use),
+   * as against a pool that could not make one: only the first is "all N are in use".
+   */
+  static boolean poolWait(Throwable t, int most) {
+    for (Throwable c = t; c != null; c = c.getCause()) {
+      String m = c.getMessage();
+      if (m == null) continue;
+      java.util.regex.Matcher x = POOL_FIGURES.matcher(m);
+      if (x.find()) {
+        int total = Integer.parseInt(x.group(1));
+        int active = Integer.parseInt(x.group(2));
+        return total >= most && active >= total;
+      }
+    }
+    return false;
+  }
+
+  /** The names of the exception types in the chain, with no message (a message may hold the address or a secret). */
+  static String typesOf(Throwable t) {
+    StringBuilder b = new StringBuilder();
+    for (Throwable c = t; c != null; c = c.getCause()) {
+      if (b.length() > 0) b.append(" <- ");
+      b.append(c.getClass().getSimpleName());
+    }
+    return b.toString();
+  }
+
+  /**
+   * What to say when a connection could not be had and no known cause was found: "all N are in use"
+   * only for a real wait for the pool, else only what is known.
+   */
+  static String noConnection(String service, Throwable t, int most, int waitSeconds) {
+    if (poolWait(t, most))
+      return "No connection of service "
+          + service
+          + " came free within "
+          + waitSeconds
+          + " s: all "
+          + most
+          + " are in use (raise Most connections in the service, or send fewer messages at once).";
+    return "No connection of service "
+        + service
+        + " could be made: the driver gave no reason this plugin can show (it may hold the address or a secret); the node's log names the error types.";
   }
 
   /** Whether any message in the chain is about SSL (the pool's own wrapping has the same state). */

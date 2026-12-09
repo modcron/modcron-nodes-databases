@@ -690,13 +690,9 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
       String words =
           cause != null
               ? "Cannot reach the database of service " + serviceName + ": " + cause + "."
-              : "No connection of service "
-                  + serviceName
-                  + " came free within "
-                  + Pools.WAIT_SECONDS
-                  + " s: all "
-                  + settings.mostConnections()
-                  + " are in use (raise Most connections in the service, or send fewer messages at once).";
+              : Failures.noConnection(serviceName, e, settings.mostConnections(), Pools.WAIT_SECONDS);
+      if (cause == null && !Failures.poolWait(e, settings.mostConnections()))
+        host.log().warn("A connection could not be made; the error types: " + Failures.typesOf(e));
       if (cause != null) {
         alarm = Alarm.UNREACHABLE;
         host.alarm(words + " Each message tries again.");

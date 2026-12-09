@@ -97,9 +97,35 @@ final class PgDataSource implements DataSource, AutoCloseable {
 
   @Override
   public Connection getConnection() throws SQLException {
-    Connection c = DRIVER.connect(url, properties);
+    Connection c;
+    try {
+      c = DRIVER.connect(url, properties);
+    } catch (LinkageError missing) {
+      // The driver reached for a part this plugin does not bundle (an Error, which nothing above
+      // catches: the pool would only say that no connection came free). The one a server can ask
+      // for is SSPI sign-in, which loads waffle and jna.
+      throw new MissingPart(missingPart(missing), missing);
+    }
     if (c == null) throw new SQLException("The PostgreSQL driver did not take the address");
     return c;
+  }
+
+  /** A connection that cannot be made because the driver needs a part this plugin does not include. */
+  static final class MissingPart extends SQLException {
+    private static final long serialVersionUID = 1L;
+
+    MissingPart(String words, Throwable cause) {
+      super(words, cause);
+    }
+  }
+
+  /** The words for a driver part that is not in this plugin; never the address or a secret. */
+  static String missingPart(LinkageError e) {
+    String said = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+    if (said.contains("win32") || said.contains("waffle") || said.contains("jna") || said.contains("sspi")) {
+      return "The server asks for SSPI sign-in, which this plugin does not do: use password (scram) sign-in in its pg_hba.conf";
+    }
+    return "The PostgreSQL driver needs a part this plugin does not include, so it cannot sign in this way: use password (scram) sign-in";
   }
 
   @Override
