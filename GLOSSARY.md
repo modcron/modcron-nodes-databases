@@ -3,6 +3,9 @@
 The words of the Modcron database plugins. The Modcron core's own glossary (node, flow, service, alarm, working
 memory, test run …) applies too; these are the words these plugins add.
 
+**Batch** — The SQL of a SQL Server Query node, sent to the server whole: it may hold several statements and `DECLARE`s that stay in force to its end. It runs in one transaction (Transaction `per-message`) or in none; a batch that may have reached the server is never sent again.
+_Avoid_: script
+
 **Channel** — The name PostgreSQL Listen listens on and `NOTIFY` sends to. Taken exactly as given (it is quoted):
 PostgreSQL lower-cases a name the sender does not quote.
 

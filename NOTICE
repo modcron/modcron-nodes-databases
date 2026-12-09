@@ -38,6 +38,27 @@ modcron-nodes-mongodb (mongodb/)
   mongod the person running them supplies (the MODCRON_TEST_MONGOD environment variable). The build never downloads it, and it is
   never committed, never in the jar and not distributed with this plugin.
 
+modcron-nodes-sqlserver (sqlserver/)
+  Microsoft JDBC Driver for SQL Server (mssql-jdbc) 13.6.3 (com.microsoft.sqlserver:mssql-jdbc, the jre11 build)
+    Copyright (c) Microsoft Corporation. MIT licence. Relocated to com.modcron.sqlserver.shaded.mssql (its
+    microsoft.sql and mssql packages to com.modcron.sqlserver.shaded.microsoftsql and
+    com.modcron.sqlserver.shaded.mssqlsupport). See LICENSES/mssql-jdbc-MIT.txt.
+    https://github.com/microsoft/mssql-jdbc
+    The driver's jar itself bundles: ConcurrentLinkedHashMap (Copyright 2010 Google Inc., Apache License 2.0; see
+    LICENSES/ConcurrentLinkedHashMap-Apache-2.0.txt), a Java port of CityHash (Copyright (C) 2012 tamtam180,
+    Apache License 2.0; see LICENSES/CityHash-Apache-2.0.txt) and an MD4 digest extracted from the Bouncy Castle
+    library (Copyright (c) 2000 - 2023 The Legion of the Bouncy Castle Inc., MIT licence; see
+    LICENSES/BouncyCastle-MIT.txt). The driver's optional libraries (Azure sign-in, key vault, Always Encrypted
+    key stores) are not bundled and are not used.
+  HikariCP 7.1.0 (com.zaxxer:HikariCP)
+    Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
+    com.modcron.sqlserver.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
+  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+    Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
+    logs nowhere. Relocated to com.modcron.sqlserver.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
+
+The Modcron Node API and Jackson are provided by the Modcron server that loads a plugin and are not part of its jar.
+
 modcron-nodes-influxdb (influxdb/)
   Modcron plugin kit 0.1.0 (com.modcron:modcron-plugin-kit)
     Copyright 2026 Luumo Factory Limited. Apache License 2.0, the same licence as this plugin. Relocated to

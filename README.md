@@ -9,6 +9,7 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | `modcron-nodes-influxdb` | `influxdb/` | 0.1.0 (not yet released) | beta |
 | `modcron-nodes-mongodb` | `mongodb/` | 0.1.0-SNAPSHOT | not released |
 | `modcron-nodes-mysql` | `mysql/` | 0.1.0-SNAPSHOT | not released |
+| `modcron-nodes-sqlserver` | `sqlserver/` | 0.1.0 | in review |
 
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
 
@@ -90,6 +91,27 @@ Its client of the Redis protocol (RESP2) is its own code, so the jar bundles no 
 clients we looked at allocate a reply's whole announced length before reading it, which cannot be bounded; this one
 checks it against the limit first and counts as it reads. It is tried against Redis 6.2; a server that speaks the same protocol should work, but none other is tried. Redis
 Cluster, Sentinel and RESP3 with client-side caching are not supported: the service names one server and speaks RESP2.
+## SQL Server (`modcron-nodes-sqlserver`)
+
+- **SQL Server database** (service `sqlserver`): host, port (1433), database, user, password (kept in the secrets
+  store), TLS (require, the default, or disable; the server's certificate is checked whenever TLS is used, unless the
+  service says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). A named instance is
+  reached by its port, not its name.
+- **SQL Server Query**: runs the node's own SQL, as one batch in one transaction, with values from the message bound
+  to `:name` parameters (a list becomes one value each, so `IN (:ids)` works), and puts the rows, the first row or
+  the row count on the message. The SQL is never filled in from the message. A result is whole or refused in words
+  (also a single huge text or binary value); a batch that may have reached the database is never sent again.
+  Integers, `decimal`, `numeric` and `money` are exact JSON numbers; `datetimeoffset` keeps its own offset; the
+  other date and time types are ISO 8601 without a zone. In a test run only a plain SELECT runs (SQL Server has no
+  read-only transaction, so it runs in a transaction that is rolled back, and a SELECT with `INTO`, `NEXT VALUE
+  FOR`, `OPENROWSET` or the like, or anything else that is not a plain read, is shown and not run); the node
+  type is not simulate-safe, so a test run is confirmed first. Use a login that can only read for the SELECTs a
+  flow runs.
+- Not offered, and why: TLS *strict* (TDS 8.0) could not be tried against a server here, and Microsoft Entra
+  (Azure AD) sign-in and Always Encrypted need the driver's optional libraries, which are not bundled.
+
+It bundles Microsoft's JDBC driver for SQL Server (mssql-jdbc, MIT) and HikariCP, relocated under
+`com.modcron.sqlserver.shaded`; see [NOTICE](NOTICE).
 
 ## InfluxDB (`modcron-nodes-influxdb`)
 
@@ -146,6 +168,26 @@ For the next database modules: a test run's host offers no connection leases (`h
 that reads the database uses a short-lived connection of its own, never the pool; `SimulateInEngineTest` runs it
 through the engine's own simulator (`NodeTester`), not only the test harness. And a column's type is read by its
 PostgreSQL name: the driver names an integer column with a sequence default `serial`, also through `id::int`.
+
+## Testing the SQL Server module
+
+SQL Server is proprietary software that this project does not ship or start, so the module's tests that need a
+real server run only when one is named: set `MODCRON_TEST_SQLSERVER_URL` to `sqlserver://user:password@host:port`
+(percent-encode the user and password if they need it), for a server where that user may create and drop
+databases and logins: SQL Server 2022 Developer edition (free for development and testing) in Microsoft's
+container is the one these tests were written against. Each test class makes a database of its own and drops it.
+Without the variable those tests are skipped, saying so; the draft-check, SQL-reading and jar-content tests run
+anyway. Two more variables are optional: `MODCRON_TEST_SQLSERVER_TRUST_DIR`, a folder with `trust.p12` (password
+`changeit`) holding the certificate of a server that has one for the name `localhost` (it enables the test that a
+certificate that is trusted and names the host is taken, and one for another name is not):
+
+    keytool -genkeypair -alias sql -keyalg RSA -keysize 2048 -validity 30 -dname CN=localhost -ext SAN=dns:localhost \
+      -storetype PKCS12 -keystore server.p12 -storepass changeit
+    keytool -exportcert -alias sql -keystore server.p12 -storepass changeit -rfc -file server.crt
+    keytool -importcert -noprompt -alias sql -file server.crt -storetype PKCS12 -keystore trust.p12 -storepass changeit
+    openssl pkcs12 -in server.p12 -nodes -nocerts -passin pass:changeit | openssl pkcs8 -topk8 -nocrypt -out server.key
+
+and give `server.crt` and `server.key` to the server (`network.tlscert` and `network.tlskey` in `mssql.conf`).
 
 ## Build
 
