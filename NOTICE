@@ -35,7 +35,7 @@ modcron-nodes-mongodb (mongodb/)
     Copyright (c) MongoDB, Inc. Apache License 2.0. Relocated to com.modcron.mongodb.shaded.mongodb and
     com.modcron.mongodb.shaded.bson. See LICENSES/mongodb-driver-Apache-2.0.txt. https://www.mongodb.com/docs/drivers/java/sync/
   mongod (MongoDB Server, Server Side Public License (SSPL), MongoDB, Inc.) is a test tool only: the tests start a
-  mongod the person running them supplies (the MONGOD environment variable). The build never downloads it, and it is
+  mongod the person running them supplies (the MODCRON_TEST_MONGOD environment variable). The build never downloads it, and it is
   never committed, never in the jar and not distributed with this plugin.
 
 modcron-nodes-influxdb (influxdb/)

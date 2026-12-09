@@ -226,7 +226,7 @@ final class TestMongo implements BeforeAllCallback {
   /** The mongod the tests are given: the system property modcron.test.mongod or the environment variable MONGOD, a path to the executable; null if none. */
   static String mongodPath() {
     String p = System.getProperty("modcron.test.mongod");
-    if (p == null || p.isBlank()) p = System.getenv("MONGOD");
+    if (p == null || p.isBlank()) p = System.getenv("MODCRON_TEST_MONGOD");
     return p == null || p.isBlank() ? null : p.strip();
   }
 
@@ -235,7 +235,7 @@ final class TestMongo implements BeforeAllCallback {
     // mongod is licensed under the SSPL: a test tool the person running the tests supplies, never fetched by the build
     org.junit.jupiter.api.Assumptions.assumeTrue(
         mongodPath() != null && java.nio.file.Files.isExecutable(Path.of(mongodPath())),
-        "Skipped: no mongod to test against. Give the path of a MongoDB 7.0 or later mongod in the environment variable MONGOD"
+        "Skipped: no mongod to test against. Give the path of a MongoDB 7.0 or later mongod in the environment variable MODCRON_TEST_MONGOD"
             + " (or -Dmodcron.test.mongod=...); the tests start it on loopback and stop it again.");
     ExtensionContext.Store store = (own ? context : context.getRoot()).getStore(ExtensionContext.Namespace.create(TestMongo.class));
     server = store.computeIfAbsent(own ? "own-server-" + signIn + standalone + tls : "server", k -> new Server(signIn, standalone, tls), Server.class);
