@@ -223,7 +223,7 @@ final class TestMongo implements BeforeAllCallback {
     }
   }
 
-  /** The mongod the tests are given: the system property modcron.test.mongod or the environment variable MONGOD, a path to the executable; null if none. */
+  /** The mongod the tests are given: the system property modcron.test.mongod or the environment variable MODCRON_TEST_MONGOD, a path to the executable; null if none. */
   static String mongodPath() {
     String p = System.getProperty("modcron.test.mongod");
     if (p == null || p.isBlank()) p = System.getenv("MODCRON_TEST_MONGOD");
