@@ -21,11 +21,10 @@ import org.junit.jupiter.api.extension.RegisterExtension;
  * when it stops it, so what the query then reads can no longer be counted. The message ends in
  * words at its error output, never as a crash, and nothing the batch changed is kept.
  */
-// Pending core: until the engine gives a stopped node's working memory back with its own signal that
-// it turns into words (core's fix for the lease given back at a stop), the engine reports this as
-// "node crashed: IllegalStateException". Enable when the prebuilt core has that fix.
-@org.junit.jupiter.api.Disabled("pending core: a lease given back at a stop must end in words (see the comment above)")
 class StoppedMidQueryTest {
+  static final String STOPPED = "the node was stopped or replaced by a deploy while handling this message; it was not handled again,"
+      + " because what the node had already sent may have been carried out";
+
   @RegisterExtension static final TestSqlServer SQL = new TestSqlServer();
 
   static Engine engine() {
@@ -47,10 +46,10 @@ class StoppedMidQueryTest {
         .build();
   }
 
-  static void deploy(Engine engine, String key, String sql, String result) throws Exception {
+  static void deploy(Engine engine, String key, String sql, String result, String transaction) throws Exception {
     List<Node> nodes = List.of(
         TestFlow.node("start", "test-start", Map.of("key", key)),
-        TestFlow.node("q", "sqlserver-query", Map.of("service", "db", "sql", sql, "result", result)),
+        TestFlow.node("q", "sqlserver-query", Map.of("service", "db", "sql", sql, "result", result, "transaction", transaction)),
         TestFlow.node("out", "test-sink", Map.of("key", key + "-out")),
         TestFlow.node("err", "test-sink", Map.of("key", key + "-error")));
     List<Connection> wires = List.of(TestFlow.wire("start", "out", "q"), TestFlow.wire("q", "out", "out"), TestFlow.wire("q", "error", "err"));
@@ -61,6 +60,10 @@ class StoppedMidQueryTest {
 
   /** Runs the SQL held on a lock, replaces the node by a deploy, lets the query go on; returns what it said. */
   static String replacedWhileItRuns(String sql, String result) throws Exception {
+    return replacedWhileItRuns(sql, result, "per-message");
+  }
+
+  static String replacedWhileItRuns(String sql, String result, String transaction) throws Exception {
     String key = "stop" + System.nanoTime();
     Engine engine = engine();
     engine.start();
@@ -70,7 +73,7 @@ class StoppedMidQueryTest {
           .putService("server", "db", "sqlserver",
               TestFlow.JSON.readTree("{\"host\":\"127.0.0.1\",\"port\":" + SQL.port() + ",\"database\":\"" + SQL.database() + "\",\"user\":\"" + TestSqlServer.USER + "\",\"tls\":\"disable\"}"),
               null, true);
-      deploy(engine, key, sql, result);
+      deploy(engine, key, sql, result, transaction);
       var host = TestFlow.start(key);
       host.emit("out", host.newMessage(TestFlow.JSON.readTree("{}")));
       while (SQL.waitingForLocks() == 0) Thread.sleep(50);
@@ -78,7 +81,7 @@ class StoppedMidQueryTest {
       // (the deploy waits for the run a while before it stops the node, so it is made on a thread)
       Thread deploying = Thread.ofPlatform().start(() -> {
         try {
-          deploy(engine, key, sql + " -- redeployed", result);
+          deploy(engine, key, sql + " -- redeployed", result, transaction);
         } catch (Exception e) {
           throw new IllegalStateException(e);
         }
@@ -101,15 +104,27 @@ class StoppedMidQueryTest {
   void aDeployWhileRowsAreReadEndsInWordsNotACrash() throws Exception {
     SQL.sql("IF OBJECT_ID('gate') IS NULL CREATE TABLE gate (n int)");
     String what = replacedWhileItRuns("SELECT count(*) AS n FROM gate", "rows");
-    assertThat(what).doesNotContain("node crashed").doesNotContain("IllegalStateException");
+    assertThat(what).isEqualTo(STOPPED);
   }
 
   @Test
   void aDeployWhileAWriteRunsRollsItBack() throws Exception {
     SQL.sql("IF OBJECT_ID('gate') IS NULL CREATE TABLE gate (n int)");
     SQL.sql("IF OBJECT_ID('changed') IS NULL CREATE TABLE changed (n int)");
+    SQL.sql("TRUNCATE TABLE changed");
     String what = replacedWhileItRuns("INSERT INTO changed VALUES (1); SELECT count(*) FROM gate", "nothing");
-    assertThat(what).doesNotContain("node crashed").doesNotContain("IllegalStateException");
-    assertThat(SQL.one("SELECT count(*) FROM changed")).isEqualTo("0");
+    assertThat(what).isEqualTo(STOPPED);
+    assertThat(SQL.one("SELECT count(*) FROM changed")).as("rolled back, and not run a second time").isEqualTo("0");
+  }
+
+  @Test
+  void aDeployWhileAWriteRunsWithoutATransactionIsNeverRunASecondTime() throws Exception {
+    SQL.sql("IF OBJECT_ID('gate') IS NULL CREATE TABLE gate (n int)");
+    SQL.sql("IF OBJECT_ID('changed') IS NULL CREATE TABLE changed (n int)");
+    SQL.sql("TRUNCATE TABLE changed");
+    String what = replacedWhileItRuns("INSERT INTO changed VALUES (1); SELECT count(*) FROM gate", "nothing", "none");
+    assertThat(what).isEqualTo(STOPPED);
+    // the first statement committed on its own, as the words say it may have; sent again it would be 2
+    assertThat(SQL.one("SELECT count(*) FROM changed")).isEqualTo("1");
   }
 }
