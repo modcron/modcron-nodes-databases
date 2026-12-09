@@ -15,6 +15,8 @@
   <url>https://github.com/modcron/modcron-nodes-databases</url>
 
   <properties>
+    <!-- The Node API this module is built for (the parent's is for modules not yet moved up). -->
+    <modcron.node-api.version>0.7.0</modcron.node-api.version>
     <!-- The real Redis the tests start on this machine: the Redis server binaries this library carries (Apache-2.0). -->
     <embedded-redis.version>1.4.4</embedded-redis.version>
   </properties>
