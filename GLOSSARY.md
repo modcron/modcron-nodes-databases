@@ -109,3 +109,19 @@ _Avoid_: placeholder (the `{"$param"}` object is the placeholder; the row is the
 _Avoid_: position, offset, cursor
 
 **Replica set** — A set of MongoDB servers that keep the same data. A one-node replica set is enough for a change stream.
+
+## MySQL and MariaDB
+
+**MySQL / MariaDB** — One plugin and one service type (`mysql`) for both servers, which speak the same protocol and
+are reached by the same driver. The node and the service say "MySQL" for short.
+
+**List** — A parameter whose value is a list of plain values, written as one `?` for each value where it stands alone
+inside `IN (:name)`. Anywhere else a list or an object is sent as its JSON text (for a `json` column).
+_Avoid_: array (MySQL has none)
+
+**Time zone** — The server's own time zone setting (`modcron.time-zone`), which the session of a Query node is put in:
+by name when the database has its time zone tables loaded, otherwise as the offset the zone has now. A `timestamp` is
+shown with that offset; a `datetime` has none.
+
+**No listen** — MySQL has no `LISTEN` or `NOTIFY`, so this family has no MySQL Listen node. To react to changes, use a
+Schedule and a Query on an updated-at column.

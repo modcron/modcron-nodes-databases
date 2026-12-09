@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.modcron</groupId>
+    <artifactId>modcron-nodes-databases</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>modcron-nodes-mysql</artifactId>
+  <!-- This plugin's own version, independent of the other modules and of the parent. -->
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Modcron MySQL and MariaDB nodes</name>
+  <description>MySQL and MariaDB nodes for Modcron, as a plugin jar.</description>
+  <url>https://github.com/modcron/modcron-nodes-databases</url>
+
+  <properties>
+    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <mariadb-connector.version>3.5.11</mariadb-connector.version>
+    <hikaricp.version>7.1.0</hikaricp.version>
+    <slf4j.version>2.0.17</slf4j.version>
+    <asm.version>9.11.1</asm.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- The driver (LGPL-2.1) is not shaded: it is copied unmodified into the plugin jar's lib/ folder (see the dependency plugin below), where a user can replace it. HikariCP and SLF4J are shaded and relocated under com.modcron.mysql.shaded. -->
+    <dependency>
+      <groupId>org.mariadb.jdbc</groupId>
+      <artifactId>mariadb-java-client</artifactId>
+      <version>${mariadb-connector.version}</version>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>${hikaricp.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <!-- HikariCP logs through SLF4J; the plugin's relocated copy logs nowhere, silently. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-nop</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-engine</artifactId>
+      <version>${modcron.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-testing</artifactId>
+      <version>${modcron.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <!-- the licence travels in the jar, with the bundled libraries' licence texts -->
+      <resource><directory>${maven.multiModuleProjectDirectory}</directory><targetPath>META-INF</targetPath><includes><include>LICENSE</include><include>NOTICE</include></includes></resource>
+      <resource><directory>${project.basedir}</directory><targetPath>META-INF</targetPath><includes><include>LICENSES/*</include></includes></resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>driver-into-lib</id>
+            <phase>prepare-package</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.mariadb.jdbc</groupId>
+                  <artifactId>mariadb-java-client</artifactId>
+                  <version>${mariadb-connector.version}</version>
+                  <outputDirectory>${project.build.outputDirectory}/lib</outputDirectory>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <argLine>--enable-native-access=ALL-UNNAMED -XX:SoftRefLRUPolicyMSPerMB=0</argLine>
+          <systemPropertyVariables>
+            <driver.jar>${settings.localRepository}/org/mariadb/jdbc/mariadb-java-client/${mariadb-connector.version}/mariadb-java-client-${mariadb-connector.version}.jar</driver.jar>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <!-- The plugin descriptor, written from this pom at every build (the id is stable: plugin data is keyed by it).
+                   The Node API version is recorded by the Node API's annotation processor (META-INF/modcron/node-api-version). -->
+              <Modcron-Plugin-Id>${project.artifactId}</Modcron-Plugin-Id>
+              <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
+              <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
+              <Modcron-Plugin-Repository>modcron/modcron-nodes-databases</Modcron-Plugin-Repository>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <dependencies>
+          <!-- Relocating rewrites class files: the plugin's own ASM is too old for Java 26 class files. -->
+          <dependency><groupId>org.ow2.asm</groupId><artifactId>asm</artifactId><version>${asm.version}</version></dependency>
+          <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-commons</artifactId><version>${asm.version}</version></dependency>
+        </dependencies>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <!-- rewrites META-INF/services entries (java.sql.Driver, SLF4J's provider) to the relocated names -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+              </transformers>
+              <relocations>
+                <!-- Every bundled library moves under this plugin's own package, so a server or another plugin
+                     that has its own copy never meets ours. Shade also rewrites the class names the driver keeps as
+                     text (its plugin and codec names, read through the service files); ShadedJarIT checks the built jar. -->
+                <relocation>
+                  <pattern>com.zaxxer.hikari</pattern>
+                  <shadedPattern>com.modcron.mysql.shaded.hikari</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.slf4j</pattern>
+                  <shadedPattern>com.modcron.mysql.shaded.slf4j</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <!-- module descriptors name the unrelocated packages -->
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                    <exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>org.slf4j:*</artifact>
+                  <excludes><exclude>META-INF/LICENSE.txt</exclude></excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- After the jar is built: ShadedJarIT loads it into an engine as a server does. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <!-- java.sql opened: ShadedJarIT reads DriverManager's own list of drivers, which getDrivers() filters by caller -->
+          <argLine>--enable-native-access=ALL-UNNAMED --add-opens java.sql/java.sql=ALL-UNNAMED</argLine>
+          <!-- the plugin's classes only in the jar the engine loads, never on the test's own class path -->
+          <classesDirectory>${project.build.directory}/no-plugin-classes</classesDirectory>
+          <!-- nor the driver: the engine must find it in the jar's lib/ (the tests reach the servers with their own command line client) -->
+          <classpathDependencyExcludes>
+            <classpathDependencyExclude>org.mariadb.jdbc:mariadb-java-client</classpathDependencyExclude>
+          </classpathDependencyExcludes>
+          <systemPropertyVariables>
+            <plugin.jar>${project.build.directory}/${project.build.finalName}.jar</plugin.jar>
+            <driver.jar>${settings.localRepository}/org/mariadb/jdbc/mariadb-java-client/${mariadb-connector.version}/mariadb-java-client-${mariadb-connector.version}.jar</driver.jar>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals><goal>integration-test</goal><goal>verify</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

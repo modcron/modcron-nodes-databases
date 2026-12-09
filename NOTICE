@@ -44,4 +44,20 @@ modcron-nodes-influxdb (influxdb/)
     com.modcron.nodes.influxdb.kit. https://github.com/modcron/modcron-plugin-kit
   No third-party software is bundled: the plugin talks to InfluxDB over HTTP and contains none of InfluxDB's code.
 
+modcron-nodes-mysql (mysql/)
+  MariaDB Connector/J 3.5.11 (org.mariadb.jdbc:mariadb-java-client)
+    Copyright (c) MariaDB Corporation Ab and contributors. GNU Lesser General Public License, version 2.1. The
+    driver for both MySQL and MariaDB. It is NOT shaded or relocated: the plugin jar carries it unmodified as
+    lib/mariadb-java-client-3.5.11.jar, so that anyone can replace it with another version of the same library.
+    See LICENSES/mariadb-connector-j-LGPL-2.1.txt. Source: https://github.com/mariadb-corporation/mariadb-connector-j
+  HikariCP 7.1.0 (com.zaxxer:HikariCP)
+    Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
+    com.modcron.mysql.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
+  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+    Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
+    logs nowhere. Relocated to com.modcron.mysql.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
+
+Test tools (never part of a plugin jar, never fetched by the build, no Maven dependency): the MySQL module's tests run
+against a MariaDB server and a MySQL server (both GPL-2.0) that the tester supplies.
+
 The Modcron Node API and Jackson are provided by the Modcron server that loads a plugin and are not part of its jar.

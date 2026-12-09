@@ -22,6 +22,7 @@
     <module>redis</module>
     <module>influxdb</module>
     <module>mongodb</module>
+    <module>mysql</module>
   </modules>
 
   <properties>

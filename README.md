@@ -8,6 +8,7 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | `modcron-nodes-redis` | `redis/` | 0.1.0 | not released |
 | `modcron-nodes-influxdb` | `influxdb/` | 0.1.0 (not yet released) | beta |
 | `modcron-nodes-mongodb` | `mongodb/` | 0.1.0-SNAPSHOT | not released |
+| `modcron-nodes-mysql` | `mysql/` | 0.1.0-SNAPSHOT | not released |
 
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
 
@@ -103,6 +104,28 @@ InfluxDB 2 and 3 over their HTTP APIs, with no vendor library: the plugin's own 
 
 It is built for Node API 0.7. It bundles the plugin kit only (Apache-2.0, relocated to `com.modcron.nodes.influxdb.kit`); see [NOTICE](NOTICE).
 
+## MySQL and MariaDB (`modcron-nodes-mysql`)
+
+- **MySQL / MariaDB database** (service `mysql`): host, port (3306), database, user, password (kept in the secrets
+  store), TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the
+  service says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). One driver, MariaDB
+  Connector/J, serves both servers.
+- **MySQL Query**: runs the node's own SQL with values from the message bound to `:name` parameters, prepared on the
+  server so they travel apart from the SQL, and puts the rows, the first row or the row count on the message. The SQL
+  is never filled in from the message. A result is whole or refused in words; a statement that may have reached the
+  database is never sent again. Integers (also unsigned and bigint) and decimal are exact JSON numbers; `tinyint(1)`
+  is a number; `json` is JSON; binary is base64 or an attachment; a `timestamp` has the offset of the server's time
+  zone. When simulating, only a plain SELECT runs, read-only and rolled back.
+- **No Listen node.** MySQL and MariaDB have no `LISTEN` or `NOTIFY`. To react to changes, use a Schedule and a
+  Query on an updated-at column (`WHERE updated_at > :last_seen`).
+- A transaction holds only what the engine can roll back: InnoDB tables, not MyISAM, and a statement that changes the
+  schema commits what came before it.
+
+**Contains MariaDB Connector/J (LGPL-2.1).** Unlike the PostgreSQL plugin, the driver is **not shaded**: MariaDB Connector/J is LGPL-2.1, so the plugin jar carries
+it unmodified, as `lib/mariadb-java-client-<version>.jar`, where it can be replaced by another version of the same
+library. HikariCP and SLF4J (Apache-2.0 and MIT) are relocated under `com.modcron.mysql.shaded`; see [NOTICE](NOTICE).
+It is built for Node API 0.7.
+
 ## For each database module: no DriverManager
 
 A plugin's JDBC driver must never be in `java.sql.DriverManager`: DriverManager cannot find drivers through a
@@ -134,6 +157,16 @@ Linux x86-64).
 `mvn verify` for PostgreSQL runs the tests against a real PostgreSQL that they start on this machine, on loopback, and stop again:
 the binaries come as a Maven dependency (`io.zonky.test:embedded-postgres`, Linux x86-64). Nothing else is needed,
 and nothing is reached beyond this machine.
+
+The MySQL module's tests run every test against a **real MariaDB and a real MySQL**, each started on loopback and
+stopped again (Linux x86-64). **The database servers are test tools you supply, never fetched by this build or its
+tests, and no Maven dependency brings one** (they are GPL-licensed software of their own, not part of this plugin):
+unpack a generic Linux MariaDB server and a generic Linux MySQL server somewhere, and set `MODCRON_MARIADB_HOME` (a
+folder holding `bin/mariadbd` and `scripts/mariadb-install-db`) and `MODCRON_MYSQL_HOME` (holding `bin/mysqld`), or
+`-Dmodcron.mariadb.home` and `-Dmodcron.mysql.home`. Without one, the runs against that server are **skipped, and say
+so**; with `MODCRON_TEST_REQUIRE_SERVERS=1` set, a missing server **fails** them instead, naming the variable. Both servers need the system library libaio (Debian: `libaio1t64`); a copy in `<cache>/lib`
+(`MODCRON_TEST_CACHE`, default `~/.cache/modcron-test`) is used if the system has none. A server that is supplied but
+cannot be started fails its tests, in words.
 
 ## Licence
 
