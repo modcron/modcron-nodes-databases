@@ -417,6 +417,8 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     final Connection conn;
     boolean sent;
     boolean transaction;
+    /** The commit has been sent: a lost connection then leaves it unknown whether it took effect. */
+    boolean committing;
 
     Run(Connection conn) {
       this.conn = conn;
@@ -456,7 +458,10 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       stillHeld(memory);
       if (run.transaction) {
         if (preview) conn.rollback();
-        else conn.commit();
+        else {
+          run.committing = true;
+          conn.commit();
+        }
       }
       finished = true;
       return result;
@@ -576,8 +581,9 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
         throw new NodeError(
             "The result has more than "
                 + String.format("%,d", most)
-                + " rows (Most rows): nothing was sent on, and the batch's changes, if any,"
-                + " were rolled back. Narrow the query (WHERE, TOP, OFFSET … FETCH), or raise Most rows.");
+                + " rows (Most rows): nothing was sent on, "
+                + undone(preview || inTransaction(c))
+                + " Narrow the query (WHERE, TOP, OFFSET … FETCH), or raise Most rows.");
       ObjectNode row = F.objectNode();
       long rowCost = Cost.OBJECT + Cost.ELEMENT;
       for (int i = 0; i < columns; i++) {
@@ -586,13 +592,13 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
         try {
           v = Values.read(r, i + 1, types[i], names[i], bytes, Math.max(room, 0), precisions[i]);
         } catch (Values.TooLarge e) {
-          throw tooLarge(rowNumber[0]);
+          throw tooLarge(rowNumber[0], preview || inTransaction(c));
         }
         row.set(names[i], v);
         rowCost += Cost.FIELD + Cost.of(v);
       }
       cost += rowCost;
-      if (cost + attached[0] > MOST_RESULT_BYTES) throw tooLarge(rowNumber[0]);
+      if (cost + attached[0] > MOST_RESULT_BYTES) throw tooLarge(rowNumber[0], preview || inTransaction(c));
       if (cost > reserved) {
         long more = Math.max(cost - reserved, 1L << 20);
         memory.grow(more); // Overloaded, in the server's words, when there is no room
@@ -615,13 +621,25 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     memory.grow(0);
   }
 
-  private static NodeError tooLarge(int row) {
+  /**
+   * What became of the batch's changes when its result was refused: rolled back in a transaction;
+   * with Transaction none each statement committed on its own, so the batch may have changed
+   * things, and the words say so rather than "try again".
+   */
+  private static String undone(boolean transaction) {
+    return transaction
+        ? "and the batch's changes, if any, were rolled back."
+        : "but the batch ran without a transaction, so statements of it that finished stay in effect: check before sending it again.";
+  }
+
+  private static NodeError tooLarge(int row, boolean transaction) {
     return new NodeError(
         "The result comes to more than about 4 MiB as the server counts messages (at row "
             + String.format("%,d", row)
-            + "): nothing was sent on, and the batch's changes, if any, were rolled back. Narrow"
-            + " the query, choose fewer columns, or read it in pages (OFFSET … FETCH, or TOP and a"
-            + " WHERE on the last key read).");
+            + "): nothing was sent on, "
+            + undone(transaction)
+            + " Narrow the query, choose fewer columns, or read it in pages (OFFSET … FETCH, or TOP"
+            + " and a WHERE on the last key read).");
   }
 
   // ------------------------------------------------------------------ binding
@@ -745,7 +763,9 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       if (run.sent)
         return new NodeError(
             "The connection to the database was lost while the SQL ran"
-                + (run.transaction
+                + (run.committing
+                    ? " as it was being committed: it may have been committed, so check before sending it again (it was not sent again)."
+                    : run.transaction
                     ? ": its transaction was not committed, so the database rolls it back. It was not sent again."
                     : ": it may or may not have taken effect, so it was not sent again.")
                 + " ["

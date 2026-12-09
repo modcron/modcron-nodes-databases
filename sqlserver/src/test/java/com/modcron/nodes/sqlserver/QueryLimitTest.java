@@ -74,6 +74,18 @@ class QueryLimitTest {
   }
 
   @Test
+  void aRefusedResultWithoutATransactionSaysTheChangesStay() {
+    SQL.sql("TRUNCATE TABLE made");
+    try (var h =
+        query(SQL.service(), Map.of("transaction", "none", "sql", "INSERT INTO made VALUES (7); SELECT TOP (9000) REPLICATE('x', 500) AS pad FROM " + MANY))) {
+      h.send("{}");
+      String what = h.nextError().error().what();
+      assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("statements of it that finished stay in effect: check before sending it again").doesNotContain("rolled back");
+    }
+    assertThat(SQL.one("SELECT count(*) FROM made")).as("the first statement kept what it did").isEqualTo("1");
+  }
+
+  @Test
   void oneHugeValueIsRefusedInWordsWithoutBeingHeldWhole() {
     for (String type : List.of("varchar(max)", "nvarchar(max)")) {
       try (var h = query(SQL.service(), Map.of("sql", "SELECT REPLICATE(CAST('x' AS " + type + "), 5 * 1024 * 1024) AS big"))) {
