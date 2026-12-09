@@ -55,7 +55,7 @@ class ShadedJarIT {
       assertThat(text(j, "META-INF/NOTICE")).contains("MongoDB Java Driver");
       assertThat(j.getManifest().getMainAttributes().getValue("Modcron-Plugin-Id")).isEqualTo("modcron-nodes-mongodb");
       assertThat(j.getManifest().getMainAttributes().getValue("Modcron-Node-API-Version")).isNull();
-      assertThat(text(j, "META-INF/modcron/node-types")).contains("com.modcron.nodes.mongodb.MongodbNode");
+      assertThat(text(j, "META-INF/modcron/node-types")).contains("com.modcron.nodes.mongodb.MongodbNode").contains("com.modcron.nodes.mongodb.MongodbIn");
       // nothing of the driver is left under its own name, as text either
       for (String n : names) {
         if (!n.endsWith(".class") || !n.startsWith(SHADED)) continue;
@@ -90,8 +90,10 @@ class ShadedJarIT {
         TestFlow.node("start", "test-start", Map.of("key", key)),
         TestFlow.node("q", "mongodb", config),
         TestFlow.node("q-out", "test-sink", Map.of("key", key + "-out")),
-        TestFlow.node("q-error", "test-sink", Map.of("key", key + "-error"))));
-    List<Connection> wires = new ArrayList<>(List.of(TestFlow.wire("start", "out", "q"), TestFlow.wire("q", "out", "q-out"), TestFlow.wire("q", "error", "q-error")));
+        TestFlow.node("q-error", "test-sink", Map.of("key", key + "-error")),
+        TestFlow.node("w", "mongodb-in", Map.of("service", "db", "collection", "watched")),
+        TestFlow.node("w-out", "test-sink", Map.of("key", key + "-watch"))));
+    List<Connection> wires = List.of(TestFlow.wire("start", "out", "q"), TestFlow.wire("q", "out", "q-out"), TestFlow.wire("q", "error", "q-error"), TestFlow.wire("w", "out", "w-out"));
     String ns = engine.configure().draft().configuration().namespaces().getFirst().id();
     engine.configure().putFlow(new Flow(key, ns, key, "", nodes, wires, List.of()));
     engine.configure().deploy("it");
@@ -106,7 +108,7 @@ class ShadedJarIT {
   }
 
   @Test
-  void itRunsFromAPluginFolderWithItsNode() throws Exception {
+  void itRunsFromAPluginFolderWithItsNodesAndItsChangeStream() throws Exception {
     Path plugins = Files.createTempDirectory("plugins");
     Files.copy(jar(), plugins.resolve(NAME));
     Engine engine = engine(plugins, Files.createTempDirectory("data"));
@@ -115,7 +117,14 @@ class ShadedJarIT {
       assertThat(engine.plugins().list()).extracting(p -> p.name()).contains(NAME);
       engine.configure().putService("server", "db", "mongodb", JSON.readTree(settings()), null, true);
       deploy(engine, "run", Map.of("service", "db", "collection", "docs", "operation", "insert-one"));
+      Thread.sleep(2000); // the stream is open
       assertThat(ask("run", "{\"a\": {\"$numberLong\": \"7\"}}").payload().get("insertedId").get("$oid").asString()).hasSize(24);
+      Message change = TestFlow.queue("run-watch").poll(1, TimeUnit.SECONDS);
+      assertThat(change).as("a change of another collection is not seen").isNull();
+      MONGO.insert("watched", "{_id: 5}");
+      Message got = TestFlow.queue("run-watch").poll(60, TimeUnit.SECONDS);
+      assertThat(got).isNotNull();
+      assertThat(got.payload().get("operationType").asString()).isEqualTo("insert");
       assertThat(MONGO.all("docs").getFirst().get("a")).isEqualTo(7L);
     } finally {
       engine.shutdown(Duration.ofSeconds(5));

@@ -8,6 +8,8 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | `modcron-nodes-redis` | `redis/` | 0.1.0 | not released |
 | `modcron-nodes-influxdb` | `influxdb/` | 0.1.0 (not yet released) | beta |
 
+| `modcron-nodes-mongodb` | `mongodb/` | 0.1.0-SNAPSHOT | not released |
+
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
 
 ## PostgreSQL (`modcron-nodes-postgresql`)
@@ -26,7 +28,38 @@ Each module is versioned on its own and released on its own. A release is tagged
 - **PostgreSQL Listen**: `LISTEN` on a channel, a message for each `NOTIFY`, on a connection of its own that is
   made again when it is lost (notifications sent meanwhile are lost: PostgreSQL keeps none).
 
-It is built for Node API 0.5: it loads on a Modcron server with Node API 0.5 or a later 0.x; a server with an
+## MongoDB (`modcron-nodes-mongodb`)
+
+- **MongoDB database** (service `mongodb`): either a *connection string* (`mongodb://` or `mongodb+srv://`, kept in the
+  secrets store) or a host, port, user, password (secret), authentication database and replica set; the database the
+  nodes work in; *Use TLS* (the server's certificate is checked whenever TLS is used, unless the service says not
+  to); and the client's *Most connections* (4) and *Idle close* (10 minutes). Nodes whose services have the same
+  settings share one client. A host given as a bare IP address is matched against the certificate by the name the
+  Java runtime finds for that address, so give the host name the certificate names.
+- **MongoDB**: one operation on a collection: *find* (filter, projection, sort, skip, limit), *insert one* or *many*,
+  *update one* or *many*, *delete one* or *many*, or *aggregate* (a pipeline that only reads). The filter, update and
+  pipeline are the node's own Extended JSON; values from the message go in only at `{"$param": "name"}`
+  placeholders, so a message can give a value but never change what an operation does. A value that holds an
+  operator (`$ne` …), a regular expression or code is refused in words. `$where`, `$function`, `$accumulator`,
+  `$out` and `$merge` are refused, and an update or delete with an empty filter needs *Allow all documents*.
+  Types are Extended JSON both ways (relaxed, or canonical when chosen). A find or aggregate returns at most *Limit*
+  documents and is refused in words past about 4 MiB, never cut. An operation that may have reached the server is
+  never sent again (the driver's own retries are off), and a lost connection says in words whether it may have taken
+  effect. In a simulation a find or aggregate runs read-only on a client of its own and shows its first 5 documents;
+  a write shows what it would send and sends nothing.
+- **MongoDB In**: a change stream on one collection, a message for each change (`operationType`, `ns`,
+  `documentKey`, `fullDocument`, `updateDescription`, `clusterTime`). **It needs a replica set (a one-node replica
+  set will do) or a sharded cluster**: a standalone server has no change streams, and the node says so in an alarm.
+  Its place in the stream (the resume token) is saved in the plugin's data folder after each change the flow has
+  taken, so a restart, an upgrade of the plugin or a lost connection goes on from there (a change may be sent twice
+  if the server stops between sending and saving it). If the server no longer has that place, the node goes on from
+  now and says so; the changes in between are missed.
+
+It bundles the official MongoDB Java driver (Apache-2.0), relocated under `com.modcron.mongodb.shaded`; see
+[NOTICE](NOTICE). Its tests start a real mongod (one-node replica set, standalone, with sign-in and with TLS) on
+loopback, from flapdoodle's embedded MongoDB, which downloads the official binary once.
+
+The PostgreSQL plugin is built for Node API 0.5: it loads on a Modcron server with Node API 0.5 or a later 0.x; a server with an
 older Node API (0.4) refuses it.
 
 It bundles the PostgreSQL JDBC driver (pgjdbc) and HikariCP, relocated under `com.modcron.postgresql.shaded`; see

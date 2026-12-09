@@ -82,3 +82,30 @@ empty cell is null.
 
 **Tag** — A text of a point that identifies its series (a sensor, a room), indexed by InfluxDB. Never empty: a missing
 or empty value leaves the tag out.
+
+## MongoDB
+
+**Change** — One event of a change stream: an insert, update, replace or delete of a document in the watched collection. MongoDB In sends a message for each.
+_Avoid_: notification, event (PostgreSQL's NOTIFY is a Notification)
+
+**Change stream** — MongoDB's feed of the changes of a collection. It exists only on a replica set or a sharded cluster. MongoDB In keeps one open on a client of its own.
+
+**Client** — The driver's connection to a MongoDB deployment, with its pool of connections and its monitor threads. All MongoDB nodes whose services have the same settings share one client; MongoDB In keeps one of its own.
+_Avoid_: pool (PostgreSQL's word for what a client holds)
+
+**Collection** — A named set of documents in the service's database, the thing a MongoDB node or MongoDB In works on.
+
+**Document** — One JSON-like record of a collection, with types (ObjectId, date, long, decimal …) written as Extended JSON in a message.
+_Avoid_: row, record
+
+**Extended JSON** — MongoDB's JSON with types: `{"$oid": …}`, `{"$date": …}`, `{"$numberLong": …}`, `{"$numberDecimal": …}`. Relaxed (the default) writes numbers plainly; canonical types every number. Read in both forms.
+
+**Limit** — A MongoDB node's setting: the most documents a find or aggregate returns. Past it the result stops, by design; past about 4 MiB the message is refused, never cut.
+
+**Parameter** — A value bound at a `{"$param": "name"}` placeholder in a MongoDB node's JSON, from a path in the message or a fixed value. It is only ever a value: one holding an operator, a regular expression or code is refused.
+_Avoid_: placeholder (the `{"$param"}` object is the placeholder; the row is the Parameter), variable, template
+
+**Place** — Where a MongoDB In node has got to in its change stream: the stream's resume token, kept in the plugin's data folder after each change the flow has taken.
+_Avoid_: position, offset, cursor
+
+**Replica set** — A set of MongoDB servers that keep the same data. A one-node replica set is enough for a change stream.
