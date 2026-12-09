@@ -82,10 +82,34 @@ final class MsDataSource implements DataSource, AutoCloseable {
 
   @Override
   public Connection getConnection() throws SQLException {
-    Connection c = DRIVER.connect("jdbc:sqlserver://", properties);
+    Connection c = guarded(() -> DRIVER.connect("jdbc:sqlserver://", properties));
     if (c == null) throw new SQLException("The SQL Server driver did not take the address");
     return c;
   }
+
+  /** What makes a connection. */
+  interface Connect {
+    Connection open() throws SQLException;
+  }
+
+  /**
+   * Makes the connection; a class the driver needs and this plugin does not carry (the driver loads
+   * the libraries of Kerberos, NTLM, Microsoft Entra or Always Encrypted only when a server asks for
+   * those) comes as an {@code Error}, which would run past the pool and leave its connection slot
+   * counted: it is turned into a failed connection, in words, like any other.
+   */
+  static Connection guarded(Connect connect) throws SQLException {
+    try {
+      return connect.open();
+    } catch (LinkageError e) {
+      throw new SQLException(NOT_SUPPORTED, "08001", e);
+    }
+  }
+
+  /** The words for a sign-in method or feature this plugin does not carry. */
+  static final String NOT_SUPPORTED =
+      "The database asked for a sign-in method or feature this plugin does not support (only SQL Server"
+          + " sign-in with a user and password is)";
 
   @Override
   public Connection getConnection(String username, String password) throws SQLException {
