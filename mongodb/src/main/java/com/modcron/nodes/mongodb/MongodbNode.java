@@ -814,7 +814,9 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
       return new NodeError(
           "The connection to the database was lost while the operation ran"
               + (write ? ": it may or may not have taken effect, so it was not sent again." : "; the read was not sent again."), e);
-    return new NodeError(Failures.words(e, settings), e);
+    boolean serverSaid = Failures.code(e) != -1 || e instanceof MongoBulkWriteException || e instanceof com.mongodb.MongoWriteException;
+    return new NodeError(
+        Failures.words(e, settings) + (write && !serverSaid ? " The write was sent and its answer could not be read: it may have taken effect, so check before sending it again." : ""), e);
   }
 
   private NodeError unreachable(RuntimeException e, Throwable trouble, NodeHost<Config> host) {
