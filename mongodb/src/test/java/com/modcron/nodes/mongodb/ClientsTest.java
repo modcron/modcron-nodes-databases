@@ -3,10 +3,13 @@ package com.modcron.nodes.mongodb;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.modcron.testing.NodeHarness;
+import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-/** The clients the nodes share: one for equal settings, closed with the last node, and no thread left. */
+/** The clients the nodes share: one for equal settings, made when asked for, closed with the last node, and no thread left. */
 class ClientsTest {
   @RegisterExtension static final TestMongo MONGO = new TestMongo();
 
@@ -37,6 +40,32 @@ class ClientsTest {
 
   private static void assertThatAClosedLinkIsRefused(Clients.Link link) {
     org.assertj.core.api.Assertions.assertThatThrownBy(link::client).hasMessage("The node has stopped.");
+  }
+
+  @Test
+  void aNodeOpensItsClientOnItsFirstMessageAndClosesItWhenItStops() throws Exception {
+    int before = Clients.clients();
+    try (var h = NodeTest.node(MONGO.service(), "lazy")) {
+      assertThat(Clients.clients()).as("no client until a message").isEqualTo(before);
+      h.send("{}");
+      h.next("out", Duration.ofSeconds(30));
+      assertThat(Clients.clients()).isEqualTo(before + 1);
+      try (var h2 = NodeTest.node(MONGO.service(), "lazy2")) {
+        h2.send("{}");
+        h2.next("out", Duration.ofSeconds(30));
+        assertThat(Clients.clients()).as("two nodes of equal settings share their client").isEqualTo(before + 1);
+      }
+      assertThat(Clients.clients()).isEqualTo(before + 1);
+    }
+    assertThat(Clients.clients()).isEqualTo(before);
+  }
+
+  @Test
+  void aNodeWhoseServiceIsWrongSaysSoForEachMessage() {
+    var service = new MongodbService(null, "", 27017, null, null, null, null, "d", false, false, null, null);
+    try (var h = NodeHarness.of(MongodbNode.class).service("db", service).config(Map.of("service", "db", "collection", "c")).start()) {
+      assertThat(NodeTest.refused(h, "{}")).isEqualTo("The MongoDB service has neither a Connection string nor a Host.");
+    }
   }
 
   private static long threads(String prefix) {
