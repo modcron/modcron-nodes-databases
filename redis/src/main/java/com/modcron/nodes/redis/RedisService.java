@@ -21,7 +21,8 @@ import com.modcron.node.ServiceView;
         "A Redis server (or a service that speaks its protocol, such as Valkey): where it is, how to"
             + " sign in, and how many connections Modcron keeps to it. All Redis nodes using"
             + " services with the same settings share one pool of connections. Redis In keeps a"
-            + " connection of its own.")
+            + " connection of its own. Not supported: Redis Cluster, Sentinel, and RESP3 with"
+            + " client-side caching (the service names one server and speaks RESP2).")
 public record RedisService(
     @Field(
             label = "Host",

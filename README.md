@@ -52,7 +52,7 @@ It bundles the PostgreSQL JDBC driver (pgjdbc) and HikariCP, relocated under `co
 Its client of the Redis protocol (RESP2) is its own code, so the jar bundles no library. Why: the Java
 clients we looked at allocate a reply's whole announced length before reading it, which cannot be bounded; this one
 checks it against the limit first and counts as it reads. It is tried against Redis 6.2; a server that speaks the same protocol should work, but none other is tried. Redis
-Cluster and Sentinel are not supported: the service names one server.
+Cluster, Sentinel and RESP3 with client-side caching are not supported: the service names one server and speaks RESP2.
 
 ## For each database module: no DriverManager
 
