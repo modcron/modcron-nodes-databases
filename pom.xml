@@ -20,6 +20,7 @@
   <modules>
     <module>postgresql</module>
     <module>redis</module>
+    <module>influxdb</module>
   </modules>
 
   <properties>
