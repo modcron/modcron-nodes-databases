@@ -23,7 +23,8 @@ import tools.jackson.databind.JsonNode;
  * The nodes against a real InfluxDB 2 server ({@code influxd}) that the test starts on loopback with
  * a folder of its own, when the binary's path is given as {@code -Dinfluxd=/path/to/influxd} (or in
  * the environment variable INFLUXD). There is no Maven-provided influxd, so without it the test is
- * skipped and the stand-in's tests (WriteTest, QueryTest) are what runs.
+ * skipped and the stand-in's tests (WriteTest, QueryTest) are what runs; with
+ * MODCRON_TEST_REQUIRE_SERVERS=1 it fails instead, naming INFLUXD.
  */
 class RealInfluxdTest {
   static final String TOKEN = "real-influxd-test-token-NOT-A-REAL-ONE-0123456789";
@@ -32,10 +33,24 @@ class RealInfluxdTest {
   static Path dir;
   static String base;
 
+  /**
+   * With {@code MODCRON_TEST_REQUIRE_SERVERS=1} an influxd that is not given, or is not an executable
+   * file, fails the test, naming the variable; else null (the test is skipped, saying so).
+   */
+  static String missing(boolean usable, String binary, String requireServers) {
+    if (usable || !"1".equals(requireServers)) return null;
+    return binary == null || binary.isBlank()
+        ? "INFLUXD is not set (MODCRON_TEST_REQUIRE_SERVERS=1)"
+        : "INFLUXD names no executable file: " + binary + " (MODCRON_TEST_REQUIRE_SERVERS=1)";
+  }
+
   @BeforeAll
   static void start() throws Exception {
     String binary = System.getProperty("influxd", System.getenv("INFLUXD"));
-    assumeTrue(binary != null && !binary.isBlank() && Files.isExecutable(Path.of(binary)), "no influxd given (-Dinfluxd=...): skipped");
+    boolean usable = binary != null && !binary.isBlank() && Files.isExecutable(Path.of(binary));
+    String missing = missing(usable, binary, System.getenv("MODCRON_TEST_REQUIRE_SERVERS"));
+    if (missing != null) throw new AssertionError(missing); // a run that must have its servers does not skip quietly
+    assumeTrue(usable, "no influxd given (-Dinfluxd=...): skipped");
     dir = Files.createTempDirectory("influxd-test");
     int port;
     try (var s = new java.net.ServerSocket(0)) {
