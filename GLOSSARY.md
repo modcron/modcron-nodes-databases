@@ -33,3 +33,25 @@ the database is never sent again.
 
 **Time limit** — How long one statement may run, as PostgreSQL's `statement_timeout`: past it the database
 cancels it.
+
+## Redis
+
+**Channel** (Redis) — A name that Redis publishes messages to and Redis In subscribes to. A *pattern* is a glob of
+channel names (`orders.*`). Redis keeps no message for a subscriber that is not connected.
+
+**Largest reply** — The Redis node's limit on what the server's reply may come to, as the protocol counts it (the
+bytes of each value plus a small overhead for each). A larger reply is not read past the limit and goes to the
+error output in words, never cut short; its connection is closed. Redis In's *Largest message* is the same limit for
+one published message, which is skipped with a log line instead.
+_Avoid_: size limit, max length
+
+**Operation** — What the Redis node does: get, set, delete, incr, hash-get, hash-set, list-push, list-pop, publish,
+or command. It is the node's own and never comes from a message.
+
+**Raw command** — The Redis node's `command` operation: a command name written in the node, and its arguments as a
+list, filled in from the message. A command that changes what a shared connection is (SUBSCRIBE, MULTI, SELECT …) is
+refused.
+_Avoid_: custom command, script
+
+**Value** (Redis) — The text stored at a key or sent to a channel: text as it is, anything else as its JSON text.
+Read back as text, JSON or base64 (*Read as*).

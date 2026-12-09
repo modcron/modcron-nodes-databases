@@ -5,6 +5,7 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | Plugin (id) | Module | Version | Status |
 |---|---|---|---|
 | `modcron-nodes-postgresql` | `postgresql/` | 0.1.1 | beta |
+| `modcron-nodes-redis` | `redis/` | 0.1.0 | not released |
 
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
 
@@ -30,6 +31,29 @@ older Node API (0.4) refuses it.
 It bundles the PostgreSQL JDBC driver (pgjdbc) and HikariCP, relocated under `com.modcron.postgresql.shaded`; see
 [NOTICE](NOTICE).
 
+## Redis (`modcron-nodes-redis`)
+
+- **Redis server** (service `redis`): host, port, user and password (Redis 6 access lists, or the older password
+  alone; kept in the secrets store), database number, TLS (disable or require; the server's certificate is checked
+  whenever TLS is used, unless the service says not to), and the pool: *Most connections* (4) and *Idle close*
+  (10 minutes). Redis nodes whose services have the same settings share one pool.
+- **Redis**: one operation: get, set (with an expiry, and only if the key is new or exists), delete, incr, hash get
+  and set, list push and pop, publish, or a raw command with its arguments as a list. Keys, channels and values are
+  filled in from the message (`user:{{payload.id}}`); a value the message does not have refuses the message, never a
+  key with a hole in it. The operation and a raw command's name are the node's own and never come from a message.
+  A reply is whole or refused in words: *Largest reply* (1 MiB by default, 16 MiB at most) is checked while the reply
+  is read, so a larger one is never held in memory, and a list pop refuses an element over the limit before it
+  removes it. A command that may have reached the server is never sent again. In a test run, get and hash get read
+  for real on a connection of their own; everything else shows the command it would send.
+- **Redis In**: subscribes to channels and patterns on a connection of its own, and sends a message
+  `{channel, pattern, payload}` for each message published. It connects again after a lost connection, with an
+  alarm meanwhile; Redis keeps nothing for a subscriber that is away, so messages published meanwhile are lost.
+
+Its client of the Redis protocol (RESP2) is its own code, so the jar bundles no library. Why: the Java
+clients we looked at allocate a reply's whole announced length before reading it, which cannot be bounded; this one
+checks it against the limit first and counts as it reads. It is tried against Redis 6.2; a server that speaks the same protocol should work, but none other is tried. Redis
+Cluster and Sentinel are not supported: the service names one server.
+
 ## For each database module: no DriverManager
 
 A plugin's JDBC driver must never be in `java.sql.DriverManager`: DriverManager cannot find drivers through a
@@ -54,7 +78,11 @@ PostgreSQL name: the driver names an integer column with a sequence default `ser
 
 Needs Java 26 or newer and Maven. It compiles against the [Modcron Node API](https://github.com/modcron/modcron-node-api) (`com.modcron:modcron-node-api`; its [releases page](https://github.com/modcron/modcron-node-api/releases) has the jar and the `mvn install:install-file` command in its README). Its tests run on Modcron's engine and test harness, which are not public yet, so the full `mvn verify` cannot be run from outside yet.
 
-`mvn verify` runs the tests against a real PostgreSQL that they start on this machine, on loopback, and stop again:
+`mvn -pl redis verify` runs the Redis tests against a real Redis 6.2 that they start on this machine, on loopback, and stop
+again, with and without TLS: the server binary comes as a Maven dependency (`com.github.codemonstur:embedded-redis`,
+Linux x86-64).
+
+`mvn verify` for PostgreSQL runs the tests against a real PostgreSQL that they start on this machine, on loopback, and stop again:
 the binaries come as a Maven dependency (`io.zonky.test:embedded-postgres`, Linux x86-64). Nothing else is needed,
 and nothing is reached beyond this machine.
 
