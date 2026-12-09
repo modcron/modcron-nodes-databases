@@ -96,6 +96,8 @@ class TlsTest {
 
   static Path trustDir() {
     String dir = System.getenv(TRUST_DIR);
+    if ((dir == null || dir.isBlank() || !Files.exists(Path.of(dir, "trust.p12"))) && "1".equals(System.getenv("MODCRON_TEST_REQUIRE_SERVERS")))
+      throw new IllegalStateException(TRUST_DIR + " is not set to a folder with trust.p12 (MODCRON_TEST_REQUIRE_SERVERS=1)");
     Assumptions.assumeTrue(dir != null && !dir.isBlank() && Files.exists(Path.of(dir, "trust.p12")),
         "Skipped: set " + TRUST_DIR + " to a folder with trust.p12 (password changeit) holding the certificate of a server with the name localhost (see the README).");
     return Path.of(dir);

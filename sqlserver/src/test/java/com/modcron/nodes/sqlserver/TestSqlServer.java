@@ -54,6 +54,8 @@ final class TestSqlServer implements BeforeAllCallback, AfterAllCallback {
 
   @Override
   public void beforeAll(ExtensionContext context) {
+    if (!configured() && "1".equals(System.getenv("MODCRON_TEST_REQUIRE_SERVERS")))
+      throw new IllegalStateException(VARIABLE + " is not set (MODCRON_TEST_REQUIRE_SERVERS=1)");
     Assumptions.assumeTrue(
         configured(),
         "Skipped: no real SQL Server to test against. Set "

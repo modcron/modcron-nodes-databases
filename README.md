@@ -191,7 +191,7 @@ tests are done):
     docker rm -f mssql-test
 
 Without a container, the Linux package's `sqlservr` can be run as an ordinary user the same way (`MSSQL_TCP_PORT=14330`
-and `ipaddress = 127.0.0.1` under `[network]` in its `mssql.conf`). Without the variable those tests are skipped, saying so; the draft-check, SQL-reading and jar-content tests run
+and `ipaddress = 127.0.0.1` under `[network]` in its `mssql.conf`). With `MODCRON_TEST_REQUIRE_SERVERS=1` set, a missing variable fails the tests instead, naming it. Without the variable those tests are skipped, saying so; the draft-check, SQL-reading and jar-content tests run
 anyway. Two more variables are optional: `MODCRON_TEST_SQLSERVER_TRUST_DIR`, a folder with `trust.p12` (password
 `changeit`) holding the certificate of a server that has one for the name `localhost` (it enables the test that a
 certificate that is trusted and names the host is taken, and one for another name is not):
