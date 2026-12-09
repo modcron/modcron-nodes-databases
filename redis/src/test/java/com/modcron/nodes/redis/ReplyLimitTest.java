@@ -150,11 +150,11 @@ class ReplyLimitTest {
       getdel.send("{}");
       String what = getdel.nextError().error().what();
       assertThat(what)
-          .startsWith("The reply is larger than Largest reply (1024 KiB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The command itself ran and its effect stands:")
+          .startsWith("The reply is larger than Largest reply (1024 KiB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The command ran on the server; only its reply was too large to read, and its effect stands:")
           .contains("GETDEL, LPOP, RPOP, SPOP")
           .doesNotContain("safe to run again");
       lpop.send("{}");
-      assertThat(lpop.nextError().error().what()).contains("The command itself ran and its effect stands");
+      assertThat(lpop.nextError().error().what()).contains("The command ran on the server; only its reply was too large to read");
       try (Jedis j = REDIS.jedis()) {
         assertThat(j.exists("gone")).as("GETDEL ran: the value is gone").isFalse();
         assertThat(j.llen("popped")).isZero();

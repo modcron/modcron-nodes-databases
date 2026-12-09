@@ -473,7 +473,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
       return new NodeError(
           "The reply is larger than Largest reply ("
               + size
-              + ": it was not read past the limit and nothing was sent on. The command itself ran and its effect stands:"
+              + ": it was not read past the limit and nothing was sent on. The command ran on the server; only its reply was too large to read, and its effect stands:"
               + " a command that removes what it returns (GETDEL, LPOP, RPOP, SPOP …) has removed it, and the value is not"
               + " handed back. The connection was closed. Raise Largest reply, or read first with a command that does not remove.");
     return new NodeError(
