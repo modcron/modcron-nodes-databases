@@ -15,9 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Run by {@link SmallHeapLimitTest} in a JVM of its own with a small heap: a real engine with the
- * working memory a server of that heap has, and TWO MongoDB nodes at their defaults (but for the
+ * working memory a server of that heap has, and several MongoDB nodes (two by default) at their defaults (but for the
  * Limit given), both sent a message at once, each finding in the same collection. Prints one line for
- * each node: "read N documents" or "refused: " and the words, then "answers: 2".
+ * each node: "read N documents" or "refused: " and the words, then "answers: " + count.
  */
 public final class SmallHeapLimitMain {
   public static void main(String[] args) throws Exception {
@@ -26,10 +26,12 @@ public final class SmallHeapLimitMain {
     String collection = args[2];
     int limit = Integer.parseInt(args[3]);
     long heapMib = Long.parseLong(args[4]);
+    int count = args.length > 5 ? Integer.parseInt(args[5]) : 2;
     JsonMapper json = JsonMapper.builder().build();
     Engine engine =
         Engine.builder()
             .classPathNodeTypes(false)
+            .maxWorkers(Math.max(count, 2))
             .nodeTypes(TestFlow.Start.class, TestFlow.Sink.class, MongodbNode.class, MongodbService.class)
             // as a server of this heap sets it: half the collector's headroom is working memory
             .workBytes(heapMib << 17, heapMib << 17)
@@ -39,7 +41,8 @@ public final class SmallHeapLimitMain {
     List<Node> nodes = new ArrayList<>();
     List<Connection> wires = new ArrayList<>();
     nodes.add(TestFlow.node("start", "test-start", Map.of("key", "small")));
-    for (String n : List.of("a", "b")) {
+    for (int i = 0; i < count; i++) {
+      String n = "n" + i;
       nodes.add(TestFlow.node(n, "mongodb", Map.of("service", "db", "collection", collection, "limit", limit)));
       wires.add(TestFlow.wire("start", "out", n));
       wires.add(TestFlow.wire(n, "out", "sink-out"));
@@ -54,15 +57,14 @@ public final class SmallHeapLimitMain {
     try {
       host.emit("out", host.newMessage(json.readTree("{}")));
     } catch (Overloaded refused) {
-      System.out.println("refused: " + refused.getMessage());
-      System.out.println("refused: " + refused.getMessage());
-      System.out.println("answers: 2");
+      for (int i = 0; i < count; i++) System.out.println("refused: " + refused.getMessage());
+      System.out.println("answers: " + count);
       engine.close();
       return;
     }
     int answers = 0;
     long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(150);
-    while (answers < 2 && System.nanoTime() < until) {
+    while (answers < count && System.nanoTime() < until) {
       Message ok = TestFlow.queue("small-out").poll(100, TimeUnit.MILLISECONDS);
       if (ok != null) {
         System.out.println("read " + ok.payload().size() + " documents");
