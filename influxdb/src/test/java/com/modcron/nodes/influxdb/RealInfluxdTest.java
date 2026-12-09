@@ -159,6 +159,25 @@ class RealInfluxdTest {
     }
   }
 
+  @Test
+  void aSimulatedFluxQueryThatBindsToToAnotherNameWritesNothing() throws Exception {
+    Map<String, Object> w = Map.of("measurement", "alias", "fields", List.of(Map.of("name", "v")), "pointsPath", "payload.p");
+    try (NodeHarness h = NodeHarness.of(InfluxdbWrite.class).config(withService(w)).service("influx", service()).start()) {
+      h.send("{\"p\":[{\"v\":1.5}]}");
+      h.next("out");
+    }
+    String q = "w = to\nfrom(bucket: \"metrics\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"alias\") |> set(key: \"_measurement\", value: \"alias_probe\") |> w(bucket: \"metrics\")";
+    try (NodeHarness h = NodeHarness.of(InfluxdbQuery.class).config(withService(Map.of("query", q))).service("influx", service()).simulating(true).start()) {
+      h.send("{\"keep\":1}");
+      assertThat(h.next("out").payload().toString()).isEqualTo("{\"keep\":1}");
+    }
+    String count = "from(bucket: \"metrics\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"alias_probe\") |> count()";
+    try (NodeHarness h = NodeHarness.of(InfluxdbQuery.class).config(withService(Map.of("query", count, "resultPath", "payload.c"))).service("influx", service()).start()) {
+      h.send("{}");
+      assertThat(h.next("out").payload().path("c").toString()).as("nothing was written").isEqualTo("[]");
+    }
+  }
+
   private static Map<String, Object> withService(Map<String, Object> c) {
     var m = new java.util.HashMap<>(c);
     m.put("service", "influx");

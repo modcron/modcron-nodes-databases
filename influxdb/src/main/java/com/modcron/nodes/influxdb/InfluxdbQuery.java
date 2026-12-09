@@ -64,7 +64,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " cell is null. SQL rows are the objects InfluxDB answers with. In a simulation the"
             + " query is run and only the first 5 rows are shown, except a Flux query that is not"
             + " known to be read-only (it imports anything but array, date, dict, json, math, regexp,"
-            + " strings, timezone, types, universe, schema or v1, or uses to() or host:), which is not run."
+            + " strings, timezone, types, universe, schema or v1, or uses the name to or host:), which is not run."
             + Help.NOT_TRIED)
 public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
 
@@ -181,7 +181,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
       Pattern.compile("(?s)\\bimport\\s*(?:\\(([^)]*)\\)|(?:[A-Za-z_]\\w*\\s+)?(\"[^\"]*\"))");
   private static final Pattern QUOTED = Pattern.compile("\"([^\"]*)\"");
   /** Things of the language itself that write or read another server: to(), and from(host: ...). */
-  private static final Pattern FLUX_ACTS = Pattern.compile("\\bto\\s*\\(|\\bhost\\s*:|\\bimport\\b(?!\\s*[(\"A-Za-z_])");
+  private static final Pattern FLUX_ACTS = Pattern.compile("\\bto\\b|\\bhost\\s*:|\\bimport\\b(?!\\s*[(\"A-Za-z_])");
 
   private static final Pattern SQL_READ = Pattern.compile("(?is)\\A(?:\\s|--[^\\n]*\\n|/\\*.*?\\*/)*\\(*\\s*(select|with|show|explain|values)\\b");
 
@@ -192,7 +192,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
 
   /** Why a simulation does not run this Flux query, or null when it may (every import is read-only). */
   static String notRunInSimulation(String query) {
-    if (FLUX_ACTS.matcher(query).find()) return "it uses to(), a host:, or an import it cannot read";
+    if (FLUX_ACTS.matcher(query).find()) return "it uses the name to (which writes, also when bound to another name), a host:, or an import it cannot read";
     var m = IMPORTS.matcher(query);
     while (m.find()) {
       var q = QUOTED.matcher(m.group(1) != null ? m.group(1) : m.group(2));
