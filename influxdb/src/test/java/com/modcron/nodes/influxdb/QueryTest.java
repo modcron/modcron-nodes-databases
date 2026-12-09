@@ -229,6 +229,8 @@ class QueryTest {
         "import (\n \"array\"\n \"influxdata/influxdb/monitor\"\n)\narray.from(rows: [{a: 1}])",
         "import m \"influxdata/influxdb/monitor\"\nm.log()",
         "w = to\nfrom(bucket: \"a\") |> range(start: -1h) |> w(bucket: \"b\")",
+        "buckets(host: \"http://elsewhere\")",
+        "buckets(token: \"x\")",
         "from(host: \"http://elsewhere\", bucket: \"a\") |> range(start: -1h)")) {
       try (NodeHarness h = influx.query(Map.of("query", q), influx.v2()).simulating(true).start()) {
         h.send("{\"keep\":1}");
