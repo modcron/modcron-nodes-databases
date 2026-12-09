@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.modcron</groupId>
+    <artifactId>modcron-nodes-databases</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+  <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
+  <artifactId>modcron-nodes-influxdb</artifactId>
+  <!-- This plugin's own version, independent of the other modules and of the parent. -->
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Modcron InfluxDB nodes</name>
+  <description>InfluxDB nodes for Modcron, as a plugin jar: InfluxDB Write (line protocol, in batches) and InfluxDB Query (Flux on v2, SQL on v3), over InfluxDB's HTTP APIs.</description>
+  <url>https://github.com/modcron/modcron-nodes-databases</url>
+
+  <properties>
+    <!-- The plugin kit, shaded into the jar and relocated under this plugin's own package. -->
+    <kit.version>0.1.0-SNAPSHOT</kit.version>
+    <!-- This module is built for Node API 0.7 (the engine its tests run on needs it). -->
+    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <asm.version>9.11.1</asm.version>
+  </properties>
+
+  <dependencies>
+    <!-- Compiled against the Node API only; the server provides it and Jackson at run time. -->
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Shaded in and relocated (below). -->
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-plugin-kit</artifactId>
+      <version>${kit.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-plugin-kit-testing</artifactId>
+      <version>${kit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-engine</artifactId>
+      <version>${modcron.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-testing</artifactId>
+      <version>${modcron.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <!-- the licence and notice travel in the jar -->
+      <resource>
+        <directory>${project.basedir}/..</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>LICENSE</include></includes>
+      </resource>
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>NOTICE</include></includes>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- Proxy sign-in on a tunnel, as the server and the harness have it. -->
+          <argLine>-Djdk.http.auth.tunneling.disabledSchemes=none</argLine>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <!-- The plugin descriptor, written from this pom at every build (the id is stable: plugin data is
+                   keyed by it). The Node API version is recorded by the Node API's annotation processor. -->
+              <Modcron-Plugin-Id>${project.artifactId}</Modcron-Plugin-Id>
+              <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
+              <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
+              <Modcron-Plugin-Repository>modcron/modcron-nodes-databases</Modcron-Plugin-Repository>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <!-- The kit goes into this jar, moved under this plugin's own package, so two plugins built on
+             different versions of the kit never share its classes (nor its shared HTTP client). -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <dependencies>
+          <!-- Relocating rewrites class files: the plugin's own ASM is too old for Java 26 class files. -->
+          <dependency><groupId>org.ow2.asm</groupId><artifactId>asm</artifactId><version>${asm.version}</version></dependency>
+          <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-commons</artifactId><version>${asm.version}</version></dependency>
+        </dependencies>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <artifactSet>
+                <includes><include>com.modcron:modcron-plugin-kit</include></includes>
+              </artifactSet>
+              <relocations>
+                <relocation>
+                  <pattern>com.modcron.kit</pattern>
+                  <shadedPattern>com.modcron.nodes.influxdb.kit</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <!-- keep this plugin's own LICENSE and NOTICE; the kit's are the same licence and holder -->
+                <filter>
+                  <artifact>com.modcron:modcron-plugin-kit</artifact>
+                  <excludes>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- After the jar is built: PluginJarIT reads it as a server would. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <!-- the plugin's classes only in the jar, never on the test's own class path -->
+          <classesDirectory>${project.build.directory}/no-plugin-classes</classesDirectory>
+          <systemPropertyVariables>
+            <plugin.jar>${project.build.directory}/${project.build.finalName}.jar</plugin.jar>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals><goal>integration-test</goal><goal>verify</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

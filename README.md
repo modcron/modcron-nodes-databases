@@ -7,6 +7,8 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | `modcron-nodes-postgresql` | `postgresql/` | 0.1.1 | beta |
 | `modcron-nodes-redis` | `redis/` | 0.1.0 | not released |
 
+| `modcron-nodes-influxdb` | `influxdb/` | 0.1.0 (not yet released) | beta |
+
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
 
 ## PostgreSQL (`modcron-nodes-postgresql`)
@@ -53,6 +55,18 @@ Its client of the Redis protocol (RESP2) is its own code, so the jar bundles no 
 clients we looked at allocate a reply's whole announced length before reading it, which cannot be bounded; this one
 checks it against the limit first and counts as it reads. It is tried against Redis 6.2; a server that speaks the same protocol should work, but none other is tried. Redis
 Cluster, Sentinel and RESP3 with client-side caching are not supported: the service names one server and speaks RESP2.
+
+## InfluxDB (`modcron-nodes-influxdb`)
+
+InfluxDB 2 and 3 over their HTTP APIs, with no vendor library: the plugin's own HTTP client (the [plugin kit](https://github.com/modcron/modcron-plugin-kit)'s `KitHttp`, relocated into the jar) does the calls.
+
+- **InfluxDB** (service `influxdb`): URL, API version (v2 or v3), API token (kept in the secrets store), organisation (v2), bucket (v2) or database (v3), and *Don't check the server's certificate* for a self-signed https server (off by default).
+- **InfluxDB Write**: turns the points on a message (one object, or a list of objects) into line protocol: a measurement, the tags and fields you list from each point's keys (or every other key as a field), and a time from the point or InfluxDB's own clock. Written in batches of *Batch size* lines (5,000), at most 1 MiB a request. Every point is checked and built before the first request, so a point that cannot be written exactly (a text where the field is a number) refuses the whole message with nothing written; at most *Most points* (100,000) and 8 MiB of lines a message. A request that may have reached InfluxDB is never sent again, and a failed batch says which points were written before it and which were not. v2 writes to `/api/v2/write`, v3 to `/api/v3/write_lp` with `accept_partial=false`.
+- **InfluxDB Query**: runs the node's own query, Flux on a v2 service (`/api/v2/query`) or SQL on a v3 service (`/api/v3/query_sql`), and puts the rows, the first row or the row count on the message. The query is never filled in from the message: values go in as parameters (v3's `$name`; v2 as Flux variables named before the query). A result is whole or refused in words: more than *Most rows* (10,000), or an answer of more than 4 MiB, goes to the error output. Flux rows are typed by the datatype InfluxDB gives each column. In a simulation a read runs and shows its first 5 rows; a Flux query that could write or call out (`to()`, `http`, `mqtt`, `sql` …) is not run.
+
+**Tried against:** a real InfluxDB 2.7 server (`influxd`, started by the tests when you give its path: `INFLUXD=/path/to/influxd mvn verify`; there is no Maven-provided binary, so without it those three tests are skipped) and a stand-in of both APIs that the other tests run on. **Not tried:** a real InfluxDB 3, InfluxDB Cloud, and your own server. The v3 calls follow InfluxDB 3's documented API.
+
+It is built for Node API 0.7. It bundles the plugin kit only (Apache-2.0, relocated to `com.modcron.nodes.influxdb.kit`); see [NOTICE](NOTICE).
 
 ## For each database module: no DriverManager
 

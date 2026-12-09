@@ -55,3 +55,30 @@ _Avoid_: custom command, script
 
 **Value** (Redis) — The text stored at a key or sent to a channel: text as it is, anything else as its JSON text.
 Read back as text, JSON or base64 (*Read as*).
+
+## InfluxDB
+
+**Batch** — The lines InfluxDB Write sends in one request: at most *Batch size* lines and 1 MiB (a line alone may be more).
+A message's points are written as one batch after another; a request that may have arrived is never sent again.
+
+**Bucket** — Where a v2 server keeps points. A v3 server calls it a *database*: the service's *Bucket or database* holds either.
+
+**Field** — A measured value of a point (a temperature, a load), not indexed by InfluxDB. Written as float, integer,
+string or boolean; a number is float unless the field's type says integer.
+_Avoid_: column (Flux and SQL rows call it that when read)
+
+**Line** — One point in InfluxDB's line protocol: `measurement,tag=value field=1 time`.
+
+**Measurement** — The name a point is written under (such as `temperature`): the table of a v3 server.
+
+**Point** — One measurement at one time: a measurement, its tags, its fields and a time. A Write node's message holds
+one point (an object) or a list of them.
+_Avoid_: record, row (a Query node's results are rows)
+
+**Precision** — The unit of the times a Write node writes, s, ms, us or ns, told to InfluxDB with each request.
+
+**Row** — One result of an InfluxDB Query: an object by column name. A Flux row is typed by its column's datatype; an
+empty cell is null.
+
+**Tag** — A text of a point that identifies its series (a sensor, a room), indexed by InfluxDB. Never empty: a missing
+or empty value leaves the tag out.
