@@ -21,7 +21,8 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 /**
  * A real mongod for the tests, supplied by whoever runs them (see {@link #mongodPath()}; the SSPL means this build
  * never fetches it), started on loopback and stopped when the tests end: never a stand-in. Without one the tests
- * that use it are skipped, saying so. By
+ * that use it are skipped, saying so, unless MODCRON_TEST_REQUIRE_SERVERS=1 is set: then they fail, naming the
+ * variable. By
  * default it is a one-node replica set (so change streams work) without sign-in; {@link #ownServer()}
  * gives a class a server of its own (to stop and start it); {@link #withSignIn()} gives a standalone
  * server that needs a user and password ({@link #USER}, {@link #PASSWORD}). Each class gets a fresh
@@ -230,9 +231,30 @@ final class TestMongo implements BeforeAllCallback {
     return p == null || p.isBlank() ? null : p.strip();
   }
 
+  /**
+   * With {@code MODCRON_TEST_REQUIRE_SERVERS=1} a mongod that is not given, or is not an executable
+   * file, fails the tests that need it, naming the variable; else null (they are skipped, saying so).
+   */
+  static String missing(String path, String requireServers) {
+    if (!"1".equals(requireServers)) {
+      return null;
+    }
+    if (path == null) {
+      return "MODCRON_TEST_MONGOD is not set (MODCRON_TEST_REQUIRE_SERVERS=1)";
+    }
+    if (!java.nio.file.Files.isExecutable(Path.of(path))) {
+      return "MODCRON_TEST_MONGOD names no executable file: " + path + " (MODCRON_TEST_REQUIRE_SERVERS=1)";
+    }
+    return null;
+  }
+
   @Override
   public void beforeAll(ExtensionContext context) {
     // mongod is licensed under the SSPL: a test tool the person running the tests supplies, never fetched by the build
+    String missing = missing(mongodPath(), System.getenv("MODCRON_TEST_REQUIRE_SERVERS"));
+    if (missing != null) {
+      throw new AssertionError(missing); // a run that must have its servers does not skip quietly
+    }
     org.junit.jupiter.api.Assumptions.assumeTrue(
         mongodPath() != null && java.nio.file.Files.isExecutable(Path.of(mongodPath())),
         "Skipped: no mongod to test against. Give the path of a MongoDB 7.0 or later mongod in the environment variable MODCRON_TEST_MONGOD"
