@@ -20,7 +20,7 @@ class SmallHeapLimitTest {
   @RegisterExtension static final TestRedis REDIS = new TestRedis();
 
   /** Runs two nodes with this config at once in a JVM with this heap; returns what each said. */
-  static List<String> run(String config, int heapMib) throws Exception {
+  static List<String> run(String config, String key, int heapMib) throws Exception {
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
     Process p =
         new ProcessBuilder(
@@ -35,7 +35,8 @@ class SmallHeapLimitTest {
                     String.valueOf(REDIS.port()),
                     String.valueOf(REDIS.database()),
                     config,
-                    String.valueOf(heapMib)))
+                    String.valueOf(heapMib),
+                    key))
             .redirectErrorStream(true)
             .start();
     String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -44,17 +45,25 @@ class SmallHeapLimitTest {
     assertThat(out).contains("answers: 2");
     List<String> lines = out.lines().filter(l -> l.startsWith("read ") || l.startsWith("refused: ")).toList();
     assertThat(lines).as(out).hasSize(2);
+    assertThat(out.lines().filter(l -> l.equals("next: read 2 bytes")).count()).as("the next message is answered by both nodes; output:\n" + out).isEqualTo(2);
     System.out.println("SMALLHEAP " + heapMib + " MB: " + lines);
     return lines;
   }
 
   /** A value over the default limit, twice at once: refused in words, nothing held. */
+  @org.junit.jupiter.api.BeforeEach
+  void small() {
+    try (Jedis j = REDIS.jedis()) {
+      j.set("small", "ok");
+    }
+  }
+
   @Test
   void aValueOverTheDefaultLimitTwiceAtOnceAt128MbIsRefusedInWords() throws Exception {
     try (Jedis j = REDIS.jedis()) {
       j.set("big", "x".repeat(60 << 20));
     }
-    for (String line : run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"big\"}", 128))
+    for (String line : run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"{{payload.key}}\"}", "big", 128))
       assertThat(line).startsWith("refused: The reply is larger than Largest reply (1024 KiB)");
   }
 
@@ -65,7 +74,7 @@ class SmallHeapLimitTest {
     try (Jedis j = REDIS.jedis()) {
       j.set("under", "y".repeat(size));
     }
-    List<String> lines = run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"under\"}", 128);
+    List<String> lines = run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"{{payload.key}}\"}", "under", 128);
     for (String line : lines) assertThat(line).satisfiesAnyOf(l -> assertThat(l).isEqualTo("read " + size + " bytes"), l -> assertThat(l).startsWith("refused: ").contains("working memory"));
     assertThat(lines).anyMatch(l -> l.equals("read " + size + " bytes"));
   }
@@ -76,7 +85,7 @@ class SmallHeapLimitTest {
     try (Jedis j = REDIS.jedis()) {
       j.set("large", "z".repeat(12 << 20));
     }
-    List<String> lines = run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"large\",\"mostReplyKib\":16384,\"timeLimitSeconds\":30}", 128);
+    List<String> lines = run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"{{payload.key}}\",\"mostReplyKib\":16384,\"timeLimitSeconds\":30}", "large", 128);
     for (String line : lines)
       assertThat(line).satisfiesAnyOf(l -> assertThat(l).isEqualTo("read " + (12 << 20) + " bytes"), l -> assertThat(l).startsWith("refused: ").contains("working memory"));
   }
