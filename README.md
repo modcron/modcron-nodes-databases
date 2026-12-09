@@ -7,7 +7,6 @@ Modcron plugins for databases, one plugin jar per database, in one repository. *
 | `modcron-nodes-postgresql` | `postgresql/` | 0.1.1 | beta |
 | `modcron-nodes-redis` | `redis/` | 0.1.0 | not released |
 | `modcron-nodes-influxdb` | `influxdb/` | 0.1.0 (not yet released) | beta |
-
 | `modcron-nodes-mongodb` | `mongodb/` | 0.1.0-SNAPSHOT | not released |
 
 Each module is versioned on its own and released on its own. A release is tagged `<plugin id>/v<version>` (for example `modcron-nodes-postgresql/v0.1.0`) and carries that plugin's jar and its `.sha256`.
