@@ -22,7 +22,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * A real mongod for the tests, supplied by whoever runs them (see {@link #mongodPath()}; the SSPL means this build
  * never fetches it), started on loopback and stopped when the tests end: never a stand-in. Without one the tests
  * that use it are skipped, saying so. By
-default it is a one-node replica set (so change streams work) without sign-in; {@link #ownServer()}
+ * default it is a one-node replica set (so change streams work) without sign-in; {@link #ownServer()}
  * gives a class a server of its own (to stop and start it); {@link #withSignIn()} gives a standalone
  * server that needs a user and password ({@link #USER}, {@link #PASSWORD}). Each class gets a fresh
  * database.
