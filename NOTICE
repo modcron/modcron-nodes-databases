@@ -57,6 +57,11 @@ modcron-nodes-sqlserver (sqlserver/)
     Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
     logs nowhere. Relocated to com.modcron.sqlserver.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
 
+  Test tool, not part of the jar and never fetched by the build or the tests: the module's tests that need a real
+  database run only against a Microsoft SQL Server the tester supplies (MODCRON_TEST_SQLSERVER_URL; SQL Server
+  Developer edition, Microsoft's proprietary software, free for development and testing). Without one they are
+  skipped, saying so. Nothing in the pom downloads or starts it.
+
 The Modcron Node API and Jackson are provided by the Modcron server that loads a plugin and are not part of its jar.
 
 modcron-nodes-influxdb (influxdb/)

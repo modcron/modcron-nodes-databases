@@ -175,7 +175,8 @@ PostgreSQL name: the driver names an integer column with a sequence default `ser
 
 ## Testing the SQL Server module
 
-SQL Server is proprietary software that this project does not ship or start, so the module's tests that need a
+Microsoft SQL Server is proprietary software and a **test tool only**: this project does not ship, fetch or start it (the
+build and the tests never download or pull anything), so the module's tests that need a
 real server run only when one is named: set `MODCRON_TEST_SQLSERVER_URL` to `sqlserver://user:password@host:port`
 (percent-encode the user and password if they need it), for a server where that user may create and drop
 databases and logins: SQL Server 2022 Developer edition (free for development and testing) in Microsoft's
