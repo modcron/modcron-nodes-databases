@@ -15,6 +15,10 @@ public final class TlsVerifiedMain {
     // localhost, whose certificate is trusted here and names localhost; and a server whose trusted certificate names another host
     run("right name", "localhost", Integer.parseInt(args[0]));
     run("wrong name", "localhost", Integer.parseInt(args[1]));
+    // the trusted certificate names localhost; the server is reached by its address, which the
+    // certificate does not carry: the name check must not be made against the address's own
+    // reverse name ("localhost" for 127.0.0.1), which whoever runs the address's DNS decides
+    run("ip address", "127.0.0.1", Integer.parseInt(args[0]));
   }
 
   private static void run(String what, String host, int port) {

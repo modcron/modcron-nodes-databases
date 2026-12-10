@@ -219,11 +219,28 @@ record Settings(
     if (useTls) {
       b.applyToSslSettings(s -> s.enabled(true).context(tlsContext).invalidHostNameAllowed(skipTlsChecks));
     }
+    // the name a certificate must carry is the Host as it was typed: an address resolved from a
+    // literal IP has no name of its own to the JDK, which then asks the address's reverse DNS
+    // name instead (127.0.0.1 is "localhost"), and whoever runs that decides
+    b.inetAddressResolver(Settings::asTyped);
     // a request that may have reached the server is never sent again, by the driver either
     b.retryWrites(false).retryReads(false);
     b.uuidRepresentation(UuidRepresentation.STANDARD);
     b.applicationName("modcron");
     return b.build();
+  }
+
+  /**
+   * The addresses of a host, each carrying the host as it was typed (a name, or the literal
+   * address), so the JDK's certificate check compares the certificate with that and never with a
+   * reverse lookup of the address. A host that cannot be resolved fails as before.
+   */
+  static java.util.List<java.net.InetAddress> asTyped(String host) throws java.net.UnknownHostException {
+    java.util.List<java.net.InetAddress> out = new java.util.ArrayList<>();
+    for (java.net.InetAddress a : java.net.InetAddress.getAllByName(host)) {
+      out.add(java.net.InetAddress.getByAddress(host, a.getAddress()));
+    }
+    return out;
   }
 
   /** Whether a client for these settings uses TLS. */

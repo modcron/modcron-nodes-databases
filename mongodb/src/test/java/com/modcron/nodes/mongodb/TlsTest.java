@@ -82,6 +82,9 @@ class TlsTest {
     assertThat(lines).contains("right name: []");
     assertThat(lines.stream().filter(l -> l.startsWith("wrong name: ")).findFirst().orElseThrow())
         .contains("TLS: its certificate is not trusted by this server or does not name the host");
+    // reached by its address, with a trusted certificate that names only localhost: refused
+    assertThat(lines.stream().filter(l -> l.startsWith("ip address: ")).findFirst().orElseThrow())
+        .contains("TLS: its certificate is not trusted by this server or does not name the host");
   }
 
   /** A JVM that trusts the test certificate (on a server, modcron.tls.extra-certificates does this to the default context). */
