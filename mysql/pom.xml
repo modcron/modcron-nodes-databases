@@ -9,7 +9,7 @@
   </parent>
   <artifactId>modcron-nodes-mysql</artifactId>
   <!-- This plugin's own version, independent of the other modules and of the parent. -->
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Modcron MySQL and MariaDB nodes</name>
   <description>MySQL and MariaDB nodes for Modcron, as a plugin jar.</description>
   <url>https://github.com/modcron/modcron-nodes-databases</url>
