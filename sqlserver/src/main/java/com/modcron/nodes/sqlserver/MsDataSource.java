@@ -70,7 +70,7 @@ final class MsDataSource implements DataSource, AutoCloseable {
     // says so), so any is taken; otherwise only when the service says to
     p.setProperty("trustServerCertificate", String.valueOf(s.skipTlsChecks() || s.tls().equals("disable")));
     boolean checked = s.checksCertificate() && !s.tls().equals("disable");
-    this.trustId = checked ? PoolTrust.register(trust, s.host()) : null;
+    this.trustId = checked ? PoolTrust.register(trust) : null;
     if (checked) {
       p.setProperty("trustManagerClass", PoolTrust.class.getName());
       p.setProperty("trustManagerConstructorArg", trustId);
