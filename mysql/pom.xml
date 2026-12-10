@@ -15,7 +15,7 @@
   <url>https://github.com/modcron/modcron-nodes-databases</url>
 
   <properties>
-    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <modcron.node-api.version>0.8.0</modcron.node-api.version>
     <mariadb-connector.version>3.5.11</mariadb-connector.version>
     <hikaricp.version>7.1.0</hikaricp.version>
     <slf4j.version>2.0.17</slf4j.version>
