@@ -16,7 +16,7 @@
 
   <properties>
     <!-- The Node API this module is built for (the parent's is for modules not yet moved up). -->
-    <modcron.node-api.version>0.8.0-SNAPSHOT</modcron.node-api.version>
+    <modcron.node-api.version>0.8.0</modcron.node-api.version>
     <mssql-jdbc.version>13.6.3.jre11</mssql-jdbc.version>
     <hikaricp.version>7.1.0</hikaricp.version>
     <slf4j.version>2.0.17</slf4j.version>

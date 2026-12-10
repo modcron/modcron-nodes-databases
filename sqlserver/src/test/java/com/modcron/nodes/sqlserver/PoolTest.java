@@ -34,9 +34,9 @@ class PoolTest {
   @Test
   void equalSettingsShareOnePoolThatOpensLazilyAndClosesWithItsLastLink() throws Exception {
     int before = Pools.pools();
-    Pools.Link a = Pools.open(settings(TestSqlServer.PASSWORD, 4));
-    Pools.Link b = Pools.open(settings(TestSqlServer.PASSWORD, 4));
-    Pools.Link other = Pools.open(settings(TestSqlServer.PASSWORD, 3));
+    Pools.Link a = Pools.open(settings(TestSqlServer.PASSWORD, 4), TestSqlServer.trust());
+    Pools.Link b = Pools.open(settings(TestSqlServer.PASSWORD, 4), TestSqlServer.trust());
+    Pools.Link other = Pools.open(settings(TestSqlServer.PASSWORD, 3), TestSqlServer.trust());
     assertThat(Pools.pools()).isEqualTo(before + 2);
     assertThat(SQL.modcronConnections()).as("nothing connected yet").isZero();
     try (Connection c = a.connection()) {
@@ -58,7 +58,7 @@ class PoolTest {
 
   @Test
   void aFullPoolGivesAConnectionThatComesFreeAndRefusesAfterItsWait() throws Exception {
-    try (Pools.Link link = Pools.open(settings(TestSqlServer.PASSWORD, 1))) {
+    try (Pools.Link link = Pools.open(settings(TestSqlServer.PASSWORD, 1), TestSqlServer.trust())) {
       Connection held = link.connection();
       Thread.ofVirtual().start(() -> {
         try {
@@ -83,7 +83,7 @@ class PoolTest {
 
   @Test
   void aRefusedSignInIsSaidAsSuchWithoutThePassword() throws Exception {
-    try (Pools.Link link = Pools.open(settings("wrong-pw-9", 1))) {
+    try (Pools.Link link = Pools.open(settings("wrong-pw-9", 1), TestSqlServer.trust())) {
       assertThatThrownBy(link::connection)
           .isInstanceOf(SQLException.class)
           .satisfies(e -> assertThat(Failures.connectCause(e)).isEqualTo("it refused the sign-in (check User and Password, and that the server allows SQL Server sign-in)"));

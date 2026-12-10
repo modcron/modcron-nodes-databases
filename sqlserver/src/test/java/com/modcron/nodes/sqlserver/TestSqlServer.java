@@ -229,4 +229,16 @@ final class TestSqlServer implements BeforeAllCallback, AfterAllCallback {
       throw new IllegalStateException(e);
     }
   }
+
+  /** The Java trust manager: what a host's verified trust is made of, when no operator adds more. */
+  static javax.net.ssl.X509TrustManager trust() {
+    try {
+      javax.net.ssl.TrustManagerFactory f = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+      f.init((java.security.KeyStore) null);
+      for (javax.net.ssl.TrustManager t : f.getTrustManagers()) if (t instanceof javax.net.ssl.X509TrustManager x) return x;
+      throw new IllegalStateException("no X509 trust manager");
+    } catch (java.security.GeneralSecurityException e) {
+      throw new IllegalStateException(e);
+    }
+  }
 }

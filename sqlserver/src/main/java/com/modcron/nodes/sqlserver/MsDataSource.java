@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.util.Properties;
 import java.util.logging.Logger;
+import javax.net.ssl.X509TrustManager;
 import javax.sql.DataSource;
 
 /**
@@ -20,9 +21,9 @@ import javax.sql.DataSource;
  * of {@code DriverManager} as soon as its class has put itself there.
  *
  * <p>TLS is the driver's own (it runs inside the TDS stream, so a host's socket factory cannot be
- * used): with the certificate checked, the driver checks the chain against the Java trust (the
- * authorities this server trusts) and the server's name against Host; with 'Don't check the
- * server's certificate' it takes any.
+ * used): with the certificate checked, the chain is checked by the host's trust manager (the
+ * authorities this server trusts, the operator's added ones too) and the driver checks the server's
+ * name against Host; with 'Don't check the server's certificate' it takes any.
  */
 final class MsDataSource implements DataSource, AutoCloseable {
   /** The driver, used directly; never registered with DriverManager. */
@@ -49,8 +50,14 @@ final class MsDataSource implements DataSource, AutoCloseable {
 
   private final Properties properties;
 
-  /** A data source for these settings. */
-  MsDataSource(Settings s) {
+  /** The text under which the host's trust is registered for the driver, or null when none is. */
+  private final String trustId;
+
+  /**
+   * A data source for these settings. {@code trust} is the host's trust manager for a checked
+   * certificate; it is used only when TLS is on and the certificate is checked.
+   */
+  MsDataSource(Settings s, X509TrustManager trust) {
     Properties p = new Properties();
     p.setProperty("serverName", s.host());
     p.setProperty("portNumber", String.valueOf(s.port()));
@@ -62,6 +69,12 @@ final class MsDataSource implements DataSource, AutoCloseable {
     // unless told not to: with TLS disabled there is no certificate worth checking (the service
     // says so), so any is taken; otherwise only when the service says to
     p.setProperty("trustServerCertificate", String.valueOf(s.skipTlsChecks() || s.tls().equals("disable")));
+    boolean checked = s.checksCertificate() && !s.tls().equals("disable");
+    this.trustId = checked ? PoolTrust.register(trust, s.host()) : null;
+    if (checked) {
+      p.setProperty("trustManagerClass", PoolTrust.class.getName());
+      p.setProperty("trustManagerConstructorArg", trustId);
+    }
     p.setProperty("loginTimeout", String.valueOf(CONNECT_SECONDS));
     p.setProperty("socketTimeout", String.valueOf(SOCKET_SECONDS * 1000));
     p.setProperty("applicationName", "Modcron");
@@ -117,7 +130,9 @@ final class MsDataSource implements DataSource, AutoCloseable {
   }
 
   @Override
-  public void close() {}
+  public void close() {
+    PoolTrust.unregister(trustId);
+  }
 
   @Override
   public PrintWriter getLogWriter() {

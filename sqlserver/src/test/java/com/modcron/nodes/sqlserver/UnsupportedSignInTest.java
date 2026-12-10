@@ -39,9 +39,19 @@ class UnsupportedSignInTest {
   void aFailedConnectLeavesNoConnectionOpenInThePool() throws Exception {
     // nothing listens there: the connect fails, and the pool holds nothing afterwards
     Settings s = new SqlServerService("127.0.0.1", 1, "d", "u", "p", "disable", false, 1, 10).settings();
-    try (Pools.Link link = Pools.open(s)) {
+    try (Pools.Link link = Pools.open(s, TestSqlServer.trust())) {
       assertThatThrownBy(link::connection).isInstanceOf(SQLException.class);
       assertThat(link.open()).isZero();
     }
+  }
+
+  @Test
+  void aClosedPoolLeavesNoTrustBehind() throws Exception {
+    int before = PoolTrust.registered();
+    Settings s = new SqlServerService("127.0.0.1", 1, "d", "u", "p", "require", false, 1, 10).settings();
+    try (Pools.Link link = Pools.open(s, TestSqlServer.trust())) {
+      assertThat(PoolTrust.registered()).isEqualTo(before + 1);
+    }
+    assertThat(PoolTrust.registered()).isEqualTo(before);
   }
 }

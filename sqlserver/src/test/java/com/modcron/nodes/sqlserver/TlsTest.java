@@ -42,8 +42,7 @@ class TlsTest {
       // the pool tries for its whole wait before it gives up
       String what = h.poll("error", java.time.Duration.ofSeconds(30)).error().what();
       assertThat(what)
-          .contains("TLS: its certificate is not trusted by Java's own certificate authorities on this server")
-          .contains("are not used for SQL Server yet")
+          .contains("TLS: its certificate is not trusted by the certificate authorities of this server")
           .contains("Don't check the server's certificate")
           .doesNotContain("127.0.0.1")
           .doesNotContain(String.valueOf(SQL.port()))
@@ -83,7 +82,7 @@ class TlsTest {
     for (String tls : List.of("require")) {
       assertThat(lines).contains(tls + " localhost: {\"e\":\"TRUE\"}");
       assertThat(lines.stream().filter(l -> l.startsWith(tls + " 127.0.0.1: ")).findFirst().orElseThrow())
-          .contains("TLS: its certificate is not trusted by Java's own certificate authorities on this server");
+          .contains("TLS: its certificate is not trusted by the certificate authorities of this server");
     }
   }
 

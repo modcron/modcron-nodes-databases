@@ -67,9 +67,9 @@ final class Failures {
   }
 
   private static String certificate() {
-    return "TLS: its certificate is not trusted by Java's own certificate authorities on this server"
-        + " (the authorities added in modcron.tls.extra-certificates are not used for SQL Server"
-        + " yet) or does not name the host (turn on 'Don't check the server's certificate' in the"
+    return "TLS: its certificate is not trusted by the certificate authorities of this server"
+        + " (Java's own and those added in modcron.tls.extra-certificates) or does not name the"
+        + " host (turn on 'Don't check the server's certificate' in the"
         + " service)";
   }
 

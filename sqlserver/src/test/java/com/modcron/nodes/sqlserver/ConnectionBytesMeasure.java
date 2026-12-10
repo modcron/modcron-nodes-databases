@@ -24,7 +24,7 @@ public final class ConnectionBytesMeasure {
     Settings s =
         new SqlServerService("127.0.0.1", port, db, TestSqlServer.USER, TestSqlServer.PASSWORD, tls ? "require" : "disable", tls, n, 10)
             .settings();
-    try (MsDataSource source = new MsDataSource(s)) {
+    try (MsDataSource source = new MsDataSource(s, TestSqlServer.trust())) {
       // warm up: classes loaded, caches made, before the first figure
       List<Connection> warm = open(source, 2);
       for (Connection c : warm) c.close();

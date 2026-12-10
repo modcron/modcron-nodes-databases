@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * The pools of connections of the SQL Server Query nodes: one HikariCP pool for each distinct
@@ -95,12 +96,12 @@ final class Pools {
    * Opens a link to the pool of these settings, making the pool if none is open. Connects to
    * nothing.
    */
-  static Link open(Settings s) {
+  static Link open(Settings s, X509TrustManager trust) {
     String key = s.key("pool");
     synchronized (Pools.class) {
       Pool p = POOLS.get(key);
       if (p == null) {
-        p = make(s);
+        p = make(s, trust);
         POOLS.put(key, p);
       }
       p.links++;
@@ -113,8 +114,8 @@ final class Pools {
     return POOLS.size();
   }
 
-  private static Pool make(Settings s) {
-    MsDataSource source = new MsDataSource(s);
+  private static Pool make(Settings s, X509TrustManager trust) {
+    MsDataSource source = new MsDataSource(s, trust);
     HikariConfig c = new HikariConfig();
     c.setPoolName("modcron-sqlserver-" + NUMBER.incrementAndGet());
     c.setDataSource(source);

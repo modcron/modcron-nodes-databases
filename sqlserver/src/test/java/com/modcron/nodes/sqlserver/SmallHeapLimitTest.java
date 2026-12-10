@@ -61,14 +61,16 @@ class SmallHeapLimitTest {
   /** Rows just under the result's limit: each is sent whole, or refused in words for memory. */
   @Test
   void resultsJustUnderTheLimitTwoAtOnceAt128MbAreReadOrRefusedInWords() throws Exception {
-    // a row of one number and one 1,000-character text costs about 1,400 bytes as the server counts
-    // messages: 2,900 of them, about 3.9 MiB of the 4 MiB (2,996 would pass it)
-    String sql = "SELECT TOP (2900) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS g, REPLICATE('x', 1000) AS text FROM sys.all_columns a CROSS JOIN sys.all_columns b";
+    // the rows that fill 97% of the result's limit, from the node's own cost of a row (an object of two
+    // fields, a number and a 1,000-character text), never a literal: the figure follows the cost
+    long row = Cost.OBJECT + 2 * Cost.FIELD + Cost.NUMBER + Cost.text("x".repeat(1000));
+    long rows = SqlServerQuery.MOST_RESULT_BYTES * 97 / 100 / row;
+    String sql = "SELECT TOP (" + rows + ") ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS g, REPLICATE('x', 1000) AS text FROM sys.all_columns a CROSS JOIN sys.all_columns b";
     List<String> lines = run(sql, 128);
-    assertThat(lines).anyMatch(l -> l.equals("read 2900 rows"));
+    assertThat(lines).anyMatch(l -> l.equals("read " + rows + " rows"));
     for (String line : lines)
       assertThat(line).satisfiesAnyOf(
-          l -> assertThat(l).isEqualTo("read 2900 rows"),
+          l -> assertThat(l).isEqualTo("read " + rows + " rows"),
           l -> assertThat(l).startsWith("refused: ").contains("working memory"));
   }
 }

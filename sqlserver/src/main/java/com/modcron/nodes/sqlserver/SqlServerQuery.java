@@ -231,6 +231,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
   private static final JsonNodeFactory F = JsonNodeFactory.instance;
 
   private volatile Settings settings;
+  private volatile javax.net.ssl.X509TrustManager trust;
   private volatile NodeError notUsable;
   private volatile String serviceName;
   private Pools.Link link;
@@ -246,12 +247,13 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     serviceName = host.config().service();
     try {
       Settings s = SqlServerService.of(host, serviceName);
-      // the driver does its own TLS, so the host's factory is not used; asking for it is the host's
-      // check that this node's type declares skipsTlsChecks for a certificate that is not checked
-      host.tlsSocketFactory(s.checksCertificate() ? TlsTrust.VERIFIED : TlsTrust.UNVERIFIED);
+      // the driver does its own TLS inside its protocol, so it is given the host's trust manager;
+      // asking for an unverified one is the host's check that this node's type declares
+      // skipsTlsChecks for a certificate that is not checked. The driver checks the server's name.
+      trust = host.trustManager(s.checksCertificate() ? TlsTrust.VERIFIED : TlsTrust.UNVERIFIED);
       // a test run opens no pool and takes no place in the server's connections share: it makes
       // one connection of its own, closed at once
-      if (!host.simulating()) link = Pools.open(s);
+      if (!host.simulating()) link = Pools.open(s, trust);
       settings = s;
     } catch (NodeError e) {
       notUsable = e; // each message is refused in these words
@@ -833,7 +835,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     Result result;
     // one short-lived connection outside the pool: no connection lease is needed, and none is
     // kept; closed as soon as the transaction is rolled back
-    try (MsDataSource source = new MsDataSource(settings)) {
+    try (MsDataSource source = new MsDataSource(settings, trust)) {
       Connection conn;
       try {
         conn = source.getConnection();
