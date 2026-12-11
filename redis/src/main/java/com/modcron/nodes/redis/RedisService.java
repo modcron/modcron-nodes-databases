@@ -44,7 +44,7 @@ public record RedisService(
             label = "Password",
             kind = FieldKind.SECRET,
             help =
-                "The password to sign in with. Kept in the secrets store; never shown again, never"
+                "The password to sign in with. Kept in the server's encrypted secrets file; never shown again, never"
                     + " written to a log line, an alarm, an error or a message. Empty signs in"
                     + " without one.")
         String password,

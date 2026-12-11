@@ -29,7 +29,7 @@ public record MongodbService(
             help =
                 "A MongoDB connection string, such as mongodb+srv://user:password@cluster.example.net/shop"
                     + " or mongodb://user:password@db1:27017,db2:27017/shop?replicaSet=rs0. Kept in"
-                    + " the secrets store; never shown again, never written to a log line, an alarm,"
+                    + " the server's encrypted secrets file; never shown again, never written to a log line, an alarm,"
                     + " an error or a message. When it is given, the host, port, user, password,"
                     + " authentication database and replica set fields below are not used. Its"
                     + " path names the database, unless Database below does. Whether a server's"
@@ -58,7 +58,7 @@ public record MongodbService(
     @Field(
             label = "Password",
             kind = FieldKind.SECRET,
-            help = "The password to sign in with. Kept in the secrets store; never shown again, never written to a log line, an alarm, an error or a message.")
+            help = "The password to sign in with. Kept in the server's encrypted secrets file; never shown again, never written to a log line, an alarm, an error or a message.")
         String password,
     @Field(
             label = "Authentication database",

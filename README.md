@@ -15,7 +15,7 @@ Each module is versioned on its own and released on its own. A release is tagged
 
 ## PostgreSQL (`modcron-nodes-postgresql`)
 
-- **PostgreSQL database** (service `postgresql`): host, port, database, user, password (kept in the secrets store),
+- **PostgreSQL database** (service `postgresql`): host, port, database, user, password (kept in the server's encrypted secrets file),
   TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the service
   says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). Query nodes whose services have
   the same settings share one pool.
@@ -33,7 +33,7 @@ Each module is versioned on its own and released on its own. A release is tagged
 ## MongoDB (`modcron-nodes-mongodb`)
 
 - **MongoDB database** (service `mongodb`): either a *connection string* (`mongodb://` or `mongodb+srv://`, kept in the
-  secrets store) or a host, port, user, password (secret), authentication database and replica set; the database the
+  server's encrypted secrets file) or a host, port, user, password (secret), authentication database and replica set; the database the
   nodes work in; *Use TLS* (the server's certificate is checked whenever TLS is used, unless the service says not
   to); and the client's *Most connections* (4) and *Idle close* (10 minutes). Nodes whose services have the same
   settings share one client. A host given as a bare IP address is matched against the certificate by the name the
@@ -73,7 +73,7 @@ It bundles the PostgreSQL JDBC driver (pgjdbc) and HikariCP, relocated under `co
 ## Redis (`modcron-nodes-redis`)
 
 - **Redis server** (service `redis`): host, port, user and password (Redis 6 access lists, or the older password
-  alone; kept in the secrets store), database number, TLS (disable or require; the server's certificate is checked
+  alone; kept in the server's encrypted secrets file), database number, TLS (disable or require; the server's certificate is checked
   whenever TLS is used, unless the service says not to), and the pool: *Most connections* (4) and *Idle close*
   (10 minutes). Redis nodes whose services have the same settings share one pool.
 - **Redis**: one operation: get, set (with an expiry, and only if the key is new or exists), delete, incr, hash get
@@ -94,8 +94,8 @@ checks it against the limit first and counts as it reads. It is tried against Re
 Cluster, Sentinel and RESP3 with client-side caching are not supported: the service names one server and speaks RESP2.
 ## SQL Server (`modcron-nodes-sqlserver`)
 
-- **SQL Server database** (service `sqlserver`): host, port (1433), database, user, password (kept in the secrets
-  store), TLS (require, the default, or disable; the server's certificate is checked whenever TLS is used, unless the
+- **SQL Server database** (service `sqlserver`): host, port (1433), database, user, password (kept in the server's encrypted secrets
+  file), TLS (require, the default, or disable; the server's certificate is checked whenever TLS is used, unless the
   service says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). A named instance is
   reached by its port, not its name.
 - **SQL Server Query**: runs the node's own SQL, as one batch in one transaction, with values from the message bound
@@ -125,7 +125,7 @@ It bundles Microsoft's JDBC driver for SQL Server (mssql-jdbc, MIT) and HikariCP
 
 InfluxDB 2 and 3 over their HTTP APIs, with no vendor library: the plugin's own HTTP client (the [plugin kit](https://github.com/modcron/modcron-plugin-kit)'s `KitHttp`, relocated into the jar) does the calls.
 
-- **InfluxDB** (service `influxdb`): URL, API version (v2 or v3), API token (kept in the secrets store), organisation (v2), bucket (v2) or database (v3), and *Don't check the server's certificate* for a self-signed https server (off by default).
+- **InfluxDB** (service `influxdb`): URL, API version (v2 or v3), API token (kept in the server's encrypted secrets file), organisation (v2), bucket (v2) or database (v3), and *Don't check the server's certificate* for a self-signed https server (off by default).
 - **InfluxDB Write**: turns the points on a message (one object, or a list of objects) into line protocol: a measurement, the tags and fields you list from each point's keys (or every other key as a field), and a time from the point or InfluxDB's own clock. Written in batches of *Batch size* lines (5,000), at most 1 MiB a request. Every point is checked and built before the first request, so a point that cannot be written exactly (a text where the field is a number) refuses the whole message with nothing written; at most *Most points* (100,000) and 8 MiB of lines a message. A request that may have reached InfluxDB is never sent again, and a failed batch says which points were written before it and which were not. v2 writes to `/api/v2/write`, v3 to `/api/v3/write_lp` with `accept_partial=false`.
 - **InfluxDB Query**: runs the node's own query, Flux on a v2 service (`/api/v2/query`) or SQL on a v3 service (`/api/v3/query_sql`), and puts the rows, the first row or the row count on the message. The query is never filled in from the message: values go in as parameters (v3's `$name`; v2 as Flux variables named before the query). A result is whole or refused in words: more than *Most rows* (10,000), or an answer of more than 4 MiB, goes to the error output. Flux rows are typed by the datatype InfluxDB gives each column. In a simulation a read runs and shows its first 5 rows; a Flux query is run only if every package it imports is on a read-only list (array, date, dict, json, math, regexp, strings, timezone, types, universe, schema, v1) and it never uses the name `to` (the writer, also when bound to another name) or `host:`; any other is not run, and says so.
 
@@ -137,8 +137,8 @@ It is built for Node API 0.7. It bundles the plugin kit only (Apache-2.0, reloca
 
 ## MySQL and MariaDB (`modcron-nodes-mysql`)
 
-- **MySQL / MariaDB database** (service `mysql`): host, port (3306), database, user, password (kept in the secrets
-  store), TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the
+- **MySQL / MariaDB database** (service `mysql`): host, port (3306), database, user, password (kept in the server's encrypted secrets
+  file), TLS (disable, prefer or require; the server's certificate is checked whenever TLS is used, unless the
   service says not to), and the pool: *Most connections* (4) and *Idle close* (10 minutes). One driver, MariaDB
   Connector/J, serves both servers. Sign-in is by password (`caching_sha2_password`, `mysql_native_password`, `sha256_password` over TLS, `client_ed25519`); a server that asks for another method (WebAuthn, LDAP SASL, Windows SSPI) is refused in words, naming the method, not with a driver error.
 - **MySQL Query**: runs the node's own SQL with values from the message bound to `:name` parameters, prepared on the

@@ -45,7 +45,7 @@ public record InfluxdbService(
             label = "API token",
             kind = FieldKind.SECRET,
             help =
-                "The token to sign in with. Kept in the secrets store; never shown again, never"
+                "The token to sign in with. Kept in the server's encrypted secrets file; never shown again, never"
                     + " written to a log line, an alarm, an error or a message. Empty sends none (an"
                     + " InfluxDB 3 started without authentication). A token that can only write is"
                     + " enough for InfluxDB Write; InfluxDB Query needs one that can read.")
