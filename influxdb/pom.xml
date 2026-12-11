@@ -163,6 +163,7 @@
           <classesDirectory>${project.build.directory}/no-plugin-classes</classesDirectory>
           <systemPropertyVariables>
             <plugin.jar>${project.build.directory}/${project.build.finalName}.jar</plugin.jar>
+            <node-api.version>${modcron.node-api.version}</node-api.version>
           </systemPropertyVariables>
         </configuration>
         <executions>

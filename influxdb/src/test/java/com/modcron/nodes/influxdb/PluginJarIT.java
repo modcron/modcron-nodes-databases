@@ -29,7 +29,7 @@ class PluginJarIT {
       assertThat(m.getValue("Modcron-Plugin-Version")).isNotBlank();
       assertThat(m.getValue("Modcron-Plugin-Repository")).isEqualTo("modcron/modcron-nodes-databases");
       assertThat(m.getValue("Modcron-Node-API-Version")).isNull();
-      assertThat(text(j, "META-INF/modcron/node-api-version").strip()).isEqualTo("0.7.0");
+      assertThat(text(j, "META-INF/modcron/node-api-version").strip()).isEqualTo(System.getProperty("node-api.version"));
     }
   }
 
