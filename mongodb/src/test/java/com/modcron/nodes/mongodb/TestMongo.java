@@ -36,6 +36,7 @@ final class TestMongo implements BeforeAllCallback {
   private final boolean own;
   private final boolean signIn;
   private final boolean standalone;
+  private final boolean ipv6;
   private final String tls;
   private Server server;
   private String database;
@@ -49,6 +50,11 @@ final class TestMongo implements BeforeAllCallback {
   }
 
   private TestMongo(boolean own, boolean signIn, boolean standalone, String tls) {
+    this(own, signIn, standalone, tls, false);
+  }
+
+  private TestMongo(boolean own, boolean signIn, boolean standalone, String tls, boolean ipv6) {
+    this.ipv6 = ipv6;
     this.tls = tls;
     this.own = own;
     this.signIn = signIn;
@@ -82,6 +88,11 @@ final class TestMongo implements BeforeAllCallback {
     return new TestMongo(true, false, true);
   }
 
+  /** A standalone server of the class's own that also listens on the IPv6 loopback ({@code ::1}). */
+  static TestMongo standaloneIpv6() {
+    return new TestMongo(true, false, true, null, true);
+  }
+
   /** A standalone server of the class's own where a user must sign in. */
   static TestMongo withSignIn() {
     return new TestMongo(true, true, false);
@@ -92,12 +103,14 @@ final class TestMongo implements BeforeAllCallback {
     final int port;
     final boolean signIn;
     final boolean replicated;
+    final boolean ipv6;
     Process running;
     final java.nio.file.Path dir;
 
     final Path certificates;
 
-    Server(boolean signIn, boolean standalone, String tls) {
+    Server(boolean signIn, boolean standalone, String tls, boolean ipv6) {
+      this.ipv6 = ipv6;
       try {
         this.signIn = signIn;
         this.replicated = !signIn && !standalone;
@@ -113,8 +126,9 @@ final class TestMongo implements BeforeAllCallback {
     }
 
     void begin() {
-      List<String> cmd = new java.util.ArrayList<>(List.of(mongodPath(), "--dbpath", dir.toString(), "--port", String.valueOf(port), "--bind_ip", "127.0.0.1",
+      List<String> cmd = new java.util.ArrayList<>(List.of(mongodPath(), "--dbpath", dir.toString(), "--port", String.valueOf(port), "--bind_ip", ipv6 ? "127.0.0.1,::1" : "127.0.0.1",
           "--setParameter", "enableTestCommands=1", "--nounixsocket", "--logpath", dir.resolve("mongod.log").toString()));
+      if (ipv6) cmd.add("--ipv6");
       if (signIn) cmd.add("--auth");
       else if (replicated) cmd.addAll(List.of("--replSet", "rs0"));
       if (certificates != null) cmd.addAll(List.of("--config", tlsConfig().toString()));
@@ -260,7 +274,7 @@ final class TestMongo implements BeforeAllCallback {
         "Skipped: no mongod to test against. Give the path of a MongoDB 7.0 or later mongod in the environment variable MODCRON_TEST_MONGOD"
             + " (or -Dmodcron.test.mongod=...); the tests start it on loopback and stop it again.");
     ExtensionContext.Store store = (own ? context : context.getRoot()).getStore(ExtensionContext.Namespace.create(TestMongo.class));
-    server = store.computeIfAbsent(own ? "own-server-" + signIn + standalone + tls : "server", k -> new Server(signIn, standalone, tls), Server.class);
+    server = store.computeIfAbsent(own ? "own-server-" + signIn + standalone + tls + ipv6 : "server", k -> new Server(signIn, standalone, tls, ipv6), Server.class);
     database = "t_" + context.getRequiredTestClass().getSimpleName().toLowerCase(Locale.ROOT) + "_" + NUMBER.incrementAndGet();
   }
 
