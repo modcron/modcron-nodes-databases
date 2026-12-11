@@ -33,7 +33,6 @@ final class Failures {
       if (c instanceof NoRouteToHostException) return "there is no route to it";
       if (c instanceof SocketTimeoutException) return "it did not answer within " + MsDataSource.CONNECT_SECONDS + " s";
       if (c instanceof SQLException e) {
-        if (unsupportedSignIn(e)) return "it asked for a sign-in method this plugin does not support (only SQL Server sign-in with a user and password is: use a SQL login, not Windows, Kerberos or Microsoft Entra)";
         if (e.getErrorCode() == LOGIN_FAILED)
           return "it refused the sign-in (check User and Password, and that the server allows SQL Server sign-in)";
         if (e.getErrorCode() == CANNOT_OPEN_DATABASE)
@@ -56,10 +55,6 @@ final class Failures {
       }
     }
     return null;
-  }
-
-  private static boolean unsupportedSignIn(SQLException e) {
-    return MsDataSource.NOT_SUPPORTED.equals(e.getMessage());
   }
 
   private static String refused() {

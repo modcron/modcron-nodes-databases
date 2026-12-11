@@ -50,6 +50,11 @@ final class MsDataSource implements DataSource, AutoCloseable {
 
   private final Properties properties;
 
+  /** The driver's properties, for tests that check which ones are set. */
+  Properties properties() {
+    return properties;
+  }
+
   /** The text under which the host's trust is registered for the driver, or null when none is. */
   private final String trustId;
 
@@ -75,6 +80,14 @@ final class MsDataSource implements DataSource, AutoCloseable {
       p.setProperty("trustManagerClass", PoolTrust.class.getName());
       p.setProperty("trustManagerConstructorArg", trustId);
     }
+    // the one sign-in is SQL Server's own, with the user and password: the driver is told so, and no
+    // setting of the optional ones (Windows/Kerberos, NTLM, Microsoft Entra, access tokens, a client
+    // certificate, Key Vault, Always Encrypted, an enclave) is ever made, so the driver never loads
+    // their libraries, which this plugin does not carry. A server cannot ask for one: the client chooses.
+    p.setProperty("authentication", "NotSpecified");
+    p.setProperty("integratedSecurity", "false");
+    p.setProperty("columnEncryptionSetting", "Disabled");
+    p.setProperty("useFmtOnly", "false");
     p.setProperty("loginTimeout", String.valueOf(CONNECT_SECONDS));
     p.setProperty("socketTimeout", String.valueOf(SOCKET_SECONDS * 1000));
     p.setProperty("applicationName", "Modcron");
@@ -95,34 +108,10 @@ final class MsDataSource implements DataSource, AutoCloseable {
 
   @Override
   public Connection getConnection() throws SQLException {
-    Connection c = guarded(() -> DRIVER.connect("jdbc:sqlserver://", properties));
+    Connection c = DRIVER.connect("jdbc:sqlserver://", properties);
     if (c == null) throw new SQLException("The SQL Server driver did not take the address");
     return c;
   }
-
-  /** What makes a connection. */
-  interface Connect {
-    Connection open() throws SQLException;
-  }
-
-  /**
-   * Makes the connection; a class the driver needs and this plugin does not carry (the driver loads
-   * the libraries of Kerberos, NTLM, Microsoft Entra or Always Encrypted only when a server asks for
-   * those) comes as an {@code Error}, which would run past the pool and leave its connection slot
-   * counted: it is turned into a failed connection, in words, like any other.
-   */
-  static Connection guarded(Connect connect) throws SQLException {
-    try {
-      return connect.open();
-    } catch (LinkageError e) {
-      throw new SQLException(NOT_SUPPORTED, "08001", e);
-    }
-  }
-
-  /** The words for a sign-in method or feature this plugin does not carry. */
-  static final String NOT_SUPPORTED =
-      "The database asked for a sign-in method or feature this plugin does not support (only SQL Server"
-          + " sign-in with a user and password is)";
 
   @Override
   public Connection getConnection(String username, String password) throws SQLException {
