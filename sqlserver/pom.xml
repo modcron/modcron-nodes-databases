@@ -170,6 +170,9 @@
                          and register it there, which would hold this plugin's class loader (MsDataSource uses the
                          driver directly) -->
                     <exclude>META-INF/services/java.sql.Driver</exclude>
+                    <!-- the driver's OSGi data source factory: it refers to the OSGi service API, which is not here,
+                         and nothing in a Modcron plugin loads it -->
+                    <exclude>com/microsoft/sqlserver/jdbc/osgi/**</exclude>
                   </excludes>
                 </filter>
                 <filter>

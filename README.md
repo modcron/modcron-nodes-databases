@@ -108,10 +108,9 @@ Cluster, Sentinel and RESP3 with client-side caching are not supported: the serv
   FOR`, `OPENROWSET` or the like, or anything else that is not a plain read, is shown and not run); the node
   type is not simulate-safe, so a test run is confirmed first. Use a login that can only read for the SELECTs a
   flow runs.
-- TLS trust: the driver does its own TLS, so for SQL Server the server's certificate is checked against Java's own
-  authorities only; the ones an operator adds in `modcron.tls.extra-certificates` are not used for SQL Server yet.
-  Until then, a database with its own certificate needs *Don't check the server's certificate*, or the certificate in
-  Java's trust store (`-Djavax.net.ssl.trustStore`).
+- TLS trust: the driver does its own TLS inside its protocol, so it is given the server's trust manager (the
+  authorities Java trusts plus `modcron.tls.extra-certificates`) and checks the server's name against Host itself. A
+  database with its own certificate needs that certificate added there, or *Don't check the server's certificate*.
 - Not offered, and why: TLS *strict* (TDS 8.0) could not be tried against a server here, and Microsoft Entra
   (Azure AD) sign-in and Always Encrypted need the driver's optional libraries, which are not bundled.
 

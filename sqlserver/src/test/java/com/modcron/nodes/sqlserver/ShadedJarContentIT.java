@@ -36,6 +36,8 @@ class ShadedJarContentIT {
       assertThat(names).noneMatch(n -> n.endsWith("module-info.class") || n.startsWith("META-INF/versions/"));
       // no service file for the driver: DriverManager's own scan must never find and register it
       assertThat(names).doesNotContain("META-INF/services/java.sql.Driver");
+      // the driver's OSGi data source factory refers to the OSGi service API, which is not carried: it is not in the jar
+      assertThat(names).noneMatch(n -> n.contains("/osgi/"));
       assertThat(text(j, "META-INF/services/com.modcron.sqlserver.shaded.slf4j.spi.SLF4JServiceProvider").strip())
           .isEqualTo("com.modcron.sqlserver.shaded.slf4j.nop.NOPServiceProvider");
       assertThat(names).doesNotContain("META-INF/services/org.slf4j.spi.SLF4JServiceProvider");
