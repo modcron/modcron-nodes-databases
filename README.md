@@ -111,8 +111,12 @@ Cluster, Sentinel and RESP3 with client-side caching are not supported: the serv
 - TLS trust: the driver does its own TLS inside its protocol, so it is given the server's trust manager (the
   authorities Java trusts plus `modcron.tls.extra-certificates`) and checks the server's name against Host itself. A
   database with its own certificate needs that certificate added there, or *Don't check the server's certificate*.
-- Not offered, and why: TLS *strict* (TDS 8.0) could not be tried against a server here, and Microsoft Entra
-  (Azure AD) sign-in and Always Encrypted need the driver's optional libraries, which are not bundled.
+- Not offered, and why: TLS *strict* (TDS 8.0) could not be tried against a server here. The only sign-in is SQL
+  Server's own, with a user and password (a SQL login). **Windows (integrated) and Kerberos sign-in, NTLM, Microsoft
+  Entra (Azure AD) sign-in, access tokens, client certificates, Azure Key Vault and Always Encrypted are not
+  supported**: the driver needs optional libraries for them that this plugin does not carry, and the plugin never
+  sets the driver's settings for them (a test checks that), so the driver never loads them. The service has no
+  field for them; use a SQL login.
 
 It bundles Microsoft's JDBC driver for SQL Server (mssql-jdbc, MIT) and HikariCP, relocated under
 `com.modcron.sqlserver.shaded`; see [NOTICE](NOTICE).
