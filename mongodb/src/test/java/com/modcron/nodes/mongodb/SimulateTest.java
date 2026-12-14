@@ -95,21 +95,31 @@ class SimulateTest {
 
   @Test
   void inTheEnginesSimulatorItUsesAClientOfItsOwnClosedAtOnce() throws Exception {
-    int before = connections();
-    SimulationResult r =
-        NodeTester.of(MongodbNode.class)
-            .setUp(new TestServices().service("db", MONGO.service()))
-            .run("{\"service\": \"db\", \"collection\": \"kept\", \"sort\": \"{\\\"n\\\": 1}\", \"projection\": \"{\\\"n\\\": 1, \\\"_id\\\": 0}\"}", "{}");
-    assertThat(r.error()).isNull();
-    assertThat(r.crashed()).isFalse();
-    assertThat(r.outputs().getFirst().message().payload().toString()).isEqualTo("[{\"n\":1},{\"n\":2},{\"n\":3},{\"n\":4},{\"n\":5}]");
-    assertThat(r.logLines().stream().map(LogLine::text)).anyMatch(l -> l.contains("Simulated: ran the find read-only"));
-    for (int i = 0; i < 100 && connections() > before; i++) Thread.sleep(50);
-    assertThat(connections()).as("no connection is left open").isLessThanOrEqualTo(before);
-    assertThat(Clients.clients()).isZero();
+    // One measuring client for the whole test. It counts its own connections too (its application
+    // connection and the driver's monitoring ones, which are opened in the background), so a
+    // client made anew for each reading counts a different number of them depending on timing.
+    // This one's own share is waited out to a steady figure first, then stays the same.
+    try (var meter = MONGO.client()) {
+      int before = steady(meter);
+      SimulationResult r =
+          NodeTester.of(MongodbNode.class)
+              .setUp(new TestServices().service("db", MONGO.service()))
+              .run("{\"service\": \"db\", \"collection\": \"kept\", \"sort\": \"{\\\"n\\\": 1}\", \"projection\": \"{\\\"n\\\": 1, \\\"_id\\\": 0}\"}", "{}");
+      assertThat(r.error()).isNull();
+      assertThat(r.crashed()).isFalse();
+      assertThat(r.outputs().getFirst().message().payload().toString()).isEqualTo("[{\"n\":1},{\"n\":2},{\"n\":3},{\"n\":4},{\"n\":5}]");
+      assertThat(r.logLines().stream().map(LogLine::text)).anyMatch(l -> l.contains("Simulated: ran the find read-only"));
+      int now = connections(meter);
+      for (int i = 0; i < 100 && now > before; i++) {
+        Thread.sleep(50);
+        now = connections(meter);
+      }
+      assertThat(now).as("no connection is left open").isLessThanOrEqualTo(before);
+      assertThat(Clients.clients()).isZero();
+    }
     // a write is shown, not run
-    r = NodeTester.of(MongodbNode.class).setUp(new TestServices().service("db", MONGO.service())).run("{\"service\": \"db\", \"collection\": \"kept\", \"operation\": \"delete-many\", \"filter\": \"{\\\"n\\\": 3}\"}", "{}");
-    assertThat(r.error()).isNull();
+    SimulationResult w = NodeTester.of(MongodbNode.class).setUp(new TestServices().service("db", MONGO.service())).run("{\"service\": \"db\", \"collection\": \"kept\", \"operation\": \"delete-many\", \"filter\": \"{\\\"n\\\": 3}\"}", "{}");
+    assertThat(w.error()).isNull();
     assertThat(MONGO.count("kept")).isEqualTo(20);
   }
 
@@ -122,10 +132,20 @@ class SimulateTest {
     assertThat(r.error()).isEqualTo("Not run: Cannot reach the database of service db: it refused the connection (is it running, and on that port?).");
   }
 
-  /** Connections the server counts as current. */
-  static int connections() {
-    try (var c = MONGO.client()) {
-      return c.getDatabase("admin").runCommand(new org.bson.Document("serverStatus", 1)).get("connections", org.bson.Document.class).getInteger("current");
+  /** Connections the server counts as current, read through this client (which counts its own). */
+  static int connections(com.mongodb.client.MongoClient c) {
+    return c.getDatabase("admin").runCommand(new org.bson.Document("serverStatus", 1)).get("connections", org.bson.Document.class).getInteger("current");
+  }
+
+  /** This client's reading once it is the same twice, 100 ms apart: its own background connections are up. */
+  static int steady(com.mongodb.client.MongoClient c) throws InterruptedException {
+    int last = connections(c);
+    for (int i = 0; i < 100; i++) {
+      Thread.sleep(100);
+      int now = connections(c);
+      if (now == last) return now;
+      last = now;
     }
+    return last;
   }
 }
