@@ -37,7 +37,6 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "postgresql-listen",
     name = "PostgreSQL Listen",
-    shortName = "PG Listen",
     category = "databases",
     icon = "database",
     outputs = {"out"},

@@ -48,7 +48,6 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "influxdb-query",
     name = "InfluxDB Query",
-    shortName = "InfluxDB",
     category = "databases",
     icon = "database",
     description =
