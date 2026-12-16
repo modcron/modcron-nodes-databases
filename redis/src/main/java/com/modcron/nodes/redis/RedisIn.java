@@ -9,7 +9,6 @@ import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeType;
-import com.modcron.node.Overloaded;
 import com.modcron.node.Problem;
 import com.modcron.node.ServiceView;
 import com.modcron.node.TlsTrust;
@@ -47,11 +46,13 @@ import tools.jackson.databind.node.ObjectNode;
             + " the service's pool. When that connection is lost it connects again after 1, 2, 4 …"
             + " up to 60 seconds, with an alarm meanwhile. Redis keeps nothing for a subscriber"
             + " that is away: messages published while the node is not connected (the server"
-            + " restarting, the network down, the node disabled or the server stopped) are lost,"
-            + " and so are those a busy flow made it wait for if Redis then drops a subscriber"
-            + " that falls too far behind. For messages that must not be missed, keep them in a"
-            + " list and take them with the Redis node (list-pop), using the publication only as"
-            + " a signal. A message over Largest message is skipped, with a line in the node's"
+            + " restarting, the network down, the node disabled or the server stopped) are lost;"
+            + " and if Redis drops a subscriber that falls too far behind, what a backed-up flow"
+            + " had made wait is lost with it. When the flow is backed up, the server makes the"
+            + " node wait for room or refuses a message; a refusal is told: the node's alarm says"
+            + " so, and it clears when the flow takes the message. For messages that must not be"
+            + " missed, keep them in a list and take them with the Redis node (list-pop), using"
+            + " the publication only as a signal. A message over Largest message is skipped, with a line in the node's"
             + " log.")
 public class RedisIn implements TriggerNode<RedisIn.Config> {
 
@@ -372,19 +373,9 @@ public class RedisIn implements TriggerNode<RedisIn.Config> {
     return t.replaceAll("\\p{Cntrl}", "?");
   }
 
-  /** Emits one message; while the flow is busy, it waits and tries again, holding the rest. */
+  /** Emits one message; while the flow is backed up, it waits and tries again, holding the rest. */
   private void emit(TriggerHost<Config> host, ObjectNode p) throws InterruptedException {
-    long wait = 1;
-    while (true) {
-      try {
-        host.emit("out", host.newMessage(p));
-        return;
-      } catch (Overloaded busy) {
-        if (stopping) throw new TriggerDisabled("The node has stopped");
-        Thread.sleep(wait * unitMillis);
-        wait = Math.min(wait * 2, 30);
-      }
-    }
+    FlowWait.emit(host, host.newMessage(p), () -> stopping, unitMillis);
   }
 
   private void closeWire() {

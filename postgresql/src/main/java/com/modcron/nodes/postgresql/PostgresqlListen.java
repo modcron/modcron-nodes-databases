@@ -9,7 +9,6 @@ import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeType;
-import com.modcron.node.Overloaded;
 import com.modcron.node.Problem;
 import com.modcron.node.ServiceView;
 import com.modcron.node.TlsTrust;
@@ -50,8 +49,10 @@ import tools.jackson.databind.node.ObjectNode;
             + " connected (the database restarting, the network down, the node disabled or the"
             + " server stopped) are lost. For changes that must not be missed, keep them in a"
             + " table and read it with PostgreSQL Query, using the notification as the signal to"
-            + " look. When the flow is busy, a notification waits and the ones after it wait in"
-            + " PostgreSQL's queue, which holds up to 8 GB by default.")
+            + " look. When the flow is backed up, the server makes the node wait for room or refuses"
+            + " a notification; either way it waits and the ones after it wait in PostgreSQL's"
+            + " queue, which holds up to 8 GB by default. A refusal is told: the node's alarm says"
+            + " so, and it clears when the flow takes the notification.")
 public class PostgresqlListen implements TriggerNode<PostgresqlListen.Config> {
 
   public record Config(
@@ -235,23 +236,13 @@ public class PostgresqlListen implements TriggerNode<PostgresqlListen.Config> {
     }
   }
 
-  /** Emits one notification; while the flow is busy, it waits and tries again, holding the rest. */
+  /** Emits one notification; while the flow is backed up, it waits and tries again, holding the rest. */
   private void emit(TriggerHost<Config> host, PGNotification n) throws InterruptedException {
     ObjectNode p = F.objectNode();
     p.put("channel", n.getName());
     p.put("payload", n.getParameter());
     p.put("pid", n.getPID());
-    long wait = 1;
-    while (true) {
-      try {
-        host.emit("out", host.newMessage(p));
-        return;
-      } catch (Overloaded busy) {
-        if (stopping) throw new TriggerDisabled("The node has stopped");
-        Thread.sleep(wait * unitMillis);
-        wait = Math.min(wait * 2, 30);
-      }
-    }
+    FlowWait.emit(host, host.newMessage(p), () -> stopping, unitMillis);
   }
 
   private void closeConnection() {
