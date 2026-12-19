@@ -71,7 +71,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " The SQL is the node's own: it is never filled in from the message, so a message"
             + " can never change what runs, only the values it runs with. The SQL runs as one batch"
             + " in one transaction, committed only if all of it worked. A result is sent whole or"
-            + " not at all: more than Most rows, or more than about 4 MiB, goes to the error output"
+            + " not at all: more than Most rows, or more than about 4 MB, goes to the error output"
             + " in words, and the batch's changes are rolled back. A batch that may have reached"
             + " the database is never sent again. Errors go to the error output with SQL Server's"
             + " own message, its error number and SQLSTATE. In a test run only a single plain SELECT (or WITH … SELECT)"
@@ -178,7 +178,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
               help =
                   "The most rows a result may have (1 to 100,000). A result with more is not cut"
                       + " short: the message goes to the error output in words and the batch's"
-                      + " changes are rolled back. A result is also refused past about 4 MiB as the"
+                      + " changes are rolled back. A result is also refused past about 4 MB as the"
                       + " server counts messages, which usually comes first for rows of more than"
                       + " a few short columns: read large tables in pages with OFFSET … FETCH, or"
                       + " TOP and a WHERE on the last key read.")
@@ -636,7 +636,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
 
   private static NodeError tooLarge(int row, boolean transaction) {
     return new NodeError(
-        "The result comes to more than about 4 MiB as the server counts messages (at row "
+        "The result comes to more than about 4 MB as the server counts messages (at row "
             + String.format("%,d", row)
             + "): nothing was sent on, "
             + undone(transaction)

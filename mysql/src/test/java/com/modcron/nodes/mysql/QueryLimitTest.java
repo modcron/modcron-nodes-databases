@@ -89,13 +89,13 @@ class QueryLimitTest extends Both {
       try (var h = query(db.service(), Map.of("sql", "INSERT INTO made SELECT n FROM fixtures.million WHERE n < 9000 RETURNING n, REPEAT('x', 500) AS pad"))) {
         h.send("{}");
         String what = h.nextError().error().what();
-        assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("rolled back");
+        assertThat(what).startsWith("The result comes to more than about 4 MB").contains("rolled back");
       }
       assertThat(db.one("SELECT count(*) FROM made")).isEqualTo("0");
     }
     try (var h = query(db.service(), Map.of("sql", "SELECT n, REPEAT('x', 500) AS pad FROM fixtures.million WHERE n < 9000"))) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MiB");
+      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MB");
     }
   }
 
@@ -103,11 +103,11 @@ class QueryLimitTest extends Both {
   void oneHugeValueIsRefusedInWords() {
     try (var h = query(db.service(), Map.of("sql", "SELECT REPEAT('x', 5 * 1024 * 1024) AS big"))) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MiB");
+      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MB");
     }
     try (var h = query(db.service(), Map.of("sql", "SELECT REPEAT('x', 12 * 1024 * 1024) AS huge"))) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("A row of the result is larger than the 8 MiB a message can take in");
+      assertThat(h.nextError().error().what()).startsWith("A row of the result is larger than the 8 MB a message can take in");
       h.send("{}");
       assertThat(h.nextError().error().what()).startsWith("A row of the result is larger");
     }

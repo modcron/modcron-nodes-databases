@@ -55,7 +55,7 @@ class SmallHeapLimitTest {
         "SELECT TOP (10000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS g, " + String.join(", ", java.util.stream.IntStream.range(0, 10).mapToObj(i -> "REPLICATE(CHAR(" + (97 + i) + "), 100) AS c" + i).toList())
             + " FROM sys.all_columns a CROSS JOIN sys.all_columns b";
     for (String line : run(sql, 128))
-      assertThat(line).startsWith("refused: ").containsAnyOf("4 MiB", "working memory");
+      assertThat(line).startsWith("refused: ").containsAnyOf("4 MB", "working memory");
   }
 
   /** Rows just under the result's limit: each is sent whole, or refused in words for memory. */

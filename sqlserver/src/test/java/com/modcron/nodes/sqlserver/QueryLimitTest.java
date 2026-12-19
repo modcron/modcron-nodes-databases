@@ -68,7 +68,7 @@ class QueryLimitTest {
         query(SQL.service(), Map.of("sql", "INSERT INTO made OUTPUT inserted.n, REPLICATE('x', 500) AS pad SELECT TOP (9000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) FROM " + MANY))) {
       h.send("{}");
       String what = h.nextError().error().what();
-      assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("rolled back");
+      assertThat(what).startsWith("The result comes to more than about 4 MB").contains("rolled back");
     }
     assertThat(SQL.one("SELECT count(*) FROM made")).isEqualTo("0");
   }
@@ -80,7 +80,7 @@ class QueryLimitTest {
         query(SQL.service(), Map.of("transaction", "none", "sql", "INSERT INTO made VALUES (7); SELECT TOP (9000) REPLICATE('x', 500) AS pad FROM " + MANY))) {
       h.send("{}");
       String what = h.nextError().error().what();
-      assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("statements of it that finished stay in effect: check before sending it again").doesNotContain("rolled back");
+      assertThat(what).startsWith("The result comes to more than about 4 MB").contains("statements of it that finished stay in effect: check before sending it again").doesNotContain("rolled back");
     }
     assertThat(SQL.one("SELECT count(*) FROM made")).as("the first statement kept what it did").isEqualTo("1");
   }
@@ -90,12 +90,12 @@ class QueryLimitTest {
     for (String type : List.of("varchar(max)", "nvarchar(max)")) {
       try (var h = query(SQL.service(), Map.of("sql", "SELECT REPLICATE(CAST('x' AS " + type + "), 5 * 1024 * 1024) AS big"))) {
         h.send("{}");
-        assertThat(h.nextError().error().what()).as(type).startsWith("The result comes to more than about 4 MiB");
+        assertThat(h.nextError().error().what()).as(type).startsWith("The result comes to more than about 4 MB");
       }
     }
     try (var h = query(SQL.service(), Map.of("sql", "SELECT CONVERT(varbinary(max), REPLICATE(CAST('x' AS varchar(max)), 5 * 1024 * 1024)) AS big"))) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MiB");
+      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MB");
     }
   }
 

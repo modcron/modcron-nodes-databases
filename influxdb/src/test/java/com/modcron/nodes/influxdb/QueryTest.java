@@ -176,7 +176,7 @@ class QueryTest {
     influx.queryAnswer = s -> Answer.generated("[{\"t\":\"", 5L << 20, "\"}]");
     try (NodeHarness h = influx.query(Map.of("query", "SELECT t"), influx.v3()).start()) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("InfluxDB's answer is more than 4 MiB, the most a result may be. Nothing was cut");
+      assertThat(h.nextError().error().what()).startsWith("InfluxDB's answer is more than 4 MB, the most a result may be. Nothing was cut");
     }
   }
 

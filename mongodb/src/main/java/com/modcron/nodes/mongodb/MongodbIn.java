@@ -87,7 +87,7 @@ public class MongodbIn implements TriggerNode<MongodbIn.Config> {
                   "lookup (the default): an update also carries the document as it is when the server looks"
                       + " it up (it may be newer than the update, or missing if it was deleted since). none:"
                       + " only what changed (updateDescription). An insert or replace always has the document."
-                      + " A document over about 4 MiB is left out, and the message says so.")
+                      + " A document over about 4 MB is left out, and the message says so.")
           String fullDocument,
       @Field(
               label = "Filter",
@@ -345,7 +345,7 @@ public class MongodbIn implements TriggerNode<MongodbIn.Config> {
     String omitted = null;
     long size = event.getByteBuffer().remaining();
     boolean leaveOut = size > MOST_EVENT_BYTES && event.containsKey("fullDocument");
-    if (leaveOut) omitted = "The document is over about 4 MiB: it is left out of this message.";
+    if (leaveOut) omitted = "The document is over about 4 MB: it is left out of this message.";
     // the resume token (_id) stays with the node: a message has no use for it
     BsonDocument d = new BsonDocument();
     for (var e : event.entrySet()) {

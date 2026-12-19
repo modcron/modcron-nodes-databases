@@ -78,7 +78,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " refused). JavaScript on the server ($where, $function, $accumulator) and the stages"
             + " $out and $merge are refused. Types are Extended JSON both ways (relaxed, or canonical"
             + " when chosen): {\"$oid\": \"…\"}, {\"$date\": \"…\"}, {\"$numberDecimal\": \"…\"}. A find or"
-            + " aggregate returns at most Limit documents and is refused in words past about 4 MiB,"
+            + " aggregate returns at most Limit documents and is refused in words past about 4 MB,"
             + " never cut; an update or delete with no filter needs 'Allow all documents'. An operation"
             + " that may have reached the server is never sent again: a lost connection says in words"
             + " whether it may have taken effect. Simulate runs a find or aggregate read-only (its first"
@@ -167,7 +167,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
               showWhen = "operation=find|aggregate",
               help =
                   "The most documents to return (1 to 100,000). A find or aggregate that has more stops"
-                      + " here, by design. The result is also refused, not cut, past about 4 MiB as the"
+                      + " here, by design. The result is also refused, not cut, past about 4 MB as the"
                       + " server counts messages: lower Limit, use Projection, or read in pages with Skip.")
           Integer limit,
       @Field(
@@ -764,7 +764,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
 
   private static NodeError tooLarge(int n) {
     return new NodeError(
-        "The result comes to more than about 4 MiB as the server counts messages (at document "
+        "The result comes to more than about 4 MB as the server counts messages (at document "
             + String.format("%,d", n)
             + "): nothing was sent on. Lower Limit, choose fewer fields with Projection, or read it in pages (Skip, or a"
             + " filter on the last _id read).");

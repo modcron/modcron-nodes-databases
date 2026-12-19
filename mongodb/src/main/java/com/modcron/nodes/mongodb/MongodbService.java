@@ -107,9 +107,9 @@ public record MongodbService(
                 "The most connections the client keeps open to the server at once (1 to 100). Every"
                     + " MongoDB node using this service shares them: an operation waits up to 10 seconds"
                     + " for one to come free, then goes to the error output. A connection keeps the buffers"
-                    + " it has grown to the replies it carried, while the client is open: about 70 KiB"
-                    + " where documents are 5 KB, about 1 MiB for documents of 40 KB, and more for larger"
-                    + " ones. The server counts 512 KiB for each connection.")
+                    + " it has grown to the replies it carried, while the client is open: about 70 KB"
+                    + " where documents are 5 KB, about 1 MB for documents of 40 KB, and more for larger"
+                    + " ones. The server counts 512 KB for each connection.")
         Integer mostConnections,
     @Field(
             label = "Idle close (minutes)",

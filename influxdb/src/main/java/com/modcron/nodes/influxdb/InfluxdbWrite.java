@@ -172,7 +172,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
               kind = FieldKind.NUMBER,
               defaultValue = "5000",
               help =
-                  "The most lines in one request (1 to 50,000). A request is also at most 1 MiB"
+                  "The most lines in one request (1 to 50,000). A request is also at most 1 MB"
                       + " unless one line alone is more.")
           Integer batchSize,
       @Field(
@@ -181,7 +181,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
               defaultValue = "100000",
               help =
                   "The most points one message may hold (1 to 1,000,000). More is refused, nothing is"
-                      + " written. The lines of one message are at most 8 MiB: write more in several"
+                      + " written. The lines of one message are at most 8 MB: write more in several"
                       + " messages.")
           Integer mostPoints,
       @Field(

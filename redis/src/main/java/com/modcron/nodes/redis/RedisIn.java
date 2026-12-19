@@ -89,11 +89,11 @@ public class RedisIn implements TriggerNode<RedisIn.Config> {
                       + " log). base64: any bytes, as base64 text.")
           String readAs,
       @Field(
-              label = "Largest message (KiB)",
+              label = "Largest message (KB)",
               kind = FieldKind.NUMBER,
               defaultValue = "1024",
               help =
-                  "The most one published message may be (1 to 16,384 KiB). A larger one is read"
+                  "The most one published message may be (1 to 16,384 KB). A larger one is read"
                       + " past without being kept and skipped, with a line in the node's log.")
           Integer mostMessageKib) {}
 
@@ -166,7 +166,7 @@ public class RedisIn implements TriggerNode<RedisIn.Config> {
     String p = subscriptionsProblem(c);
     if (p != null) problems.add(Problem.error("channels", p));
     if (c.mostMessageKib() != null && (c.mostMessageKib() < 1 || c.mostMessageKib() > MOST_MOST_MESSAGE_KIB))
-      problems.add(Problem.error("mostMessageKib", "Largest message is 1 to 16,384 KiB."));
+      problems.add(Problem.error("mostMessageKib", "Largest message is 1 to 16,384 KB."));
     return problems;
   }
 

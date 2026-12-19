@@ -56,7 +56,7 @@ class SmallHeapLimitTest extends Both {
         "SELECT n, " + String.join(", ", java.util.stream.IntStream.range(0, 10).mapToObj(i -> "REPEAT(CHAR(" + (97 + i) + "), 100) AS c" + i).toList())
             + " FROM fixtures.million WHERE n < 10000";
     for (String line : run(sql, 128))
-      assertThat(line).startsWith("refused: ").containsAnyOf("4 MiB", "working memory");
+      assertThat(line).startsWith("refused: ").containsAnyOf("4 MB", "working memory");
   }
 
   /** Rows just under the result's limit: each is sent whole, or refused in words for memory. */
@@ -77,7 +77,7 @@ class SmallHeapLimitTest extends Both {
   @Test
   void bigBlobsTwoAtOnceAt128MbAreRefusedInWords() throws Exception {
     for (String line : run("SELECT id, b FROM fixtures.blobs", 128))
-      assertThat(line).startsWith("refused: ").containsAnyOf("4 MiB", "working memory");
+      assertThat(line).startsWith("refused: ").containsAnyOf("4 MB", "working memory");
   }
 
   /** Blobs under the limit as attachments, two at once: whole, or refused in words. */
@@ -87,6 +87,6 @@ class SmallHeapLimitTest extends Both {
     for (String line : lines)
       assertThat(line).satisfiesAnyOf(
           l -> assertThat(l).isEqualTo("read 1 rows"),
-          l -> assertThat(l).startsWith("refused: ").containsAnyOf("4 MiB", "working memory"));
+          l -> assertThat(l).startsWith("refused: ").containsAnyOf("4 MB", "working memory"));
   }
 }

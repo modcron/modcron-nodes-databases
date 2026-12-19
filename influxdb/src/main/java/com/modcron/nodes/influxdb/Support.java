@@ -53,6 +53,6 @@ final class Support {
 
   static String mib(long bytes) {
     double m = bytes / (1024.0 * 1024.0);
-    return (m == Math.rint(m) ? String.valueOf((long) m) : String.format("%.1f", m)) + " MiB";
+    return (m == Math.rint(m) ? String.valueOf((long) m) : String.format("%.1f", m)) + " MB";
   }
 }

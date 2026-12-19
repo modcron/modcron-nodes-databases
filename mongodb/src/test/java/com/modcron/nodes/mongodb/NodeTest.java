@@ -190,7 +190,7 @@ class NodeTest {
     for (int i = 0; i < 5; i++) MONGO.insert("bulk", "{n: " + i + ", s: '" + big + "'}");
     try (var h = node("bulk", "limit", 100)) {
       String what = refused(h, "{}");
-      assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("nothing was sent on").contains("Lower Limit");
+      assertThat(what).startsWith("The result comes to more than about 4 MB").contains("nothing was sent on").contains("Lower Limit");
     }
     try (var h = node("bulk", "limit", 3, "projection", "{\"n\": 1, \"_id\": 0}", "sort", "{\"n\": 1}")) {
       assertThat(out(h, "{}").toString()).isEqualTo("[{\"n\":0},{\"n\":1},{\"n\":2}]");

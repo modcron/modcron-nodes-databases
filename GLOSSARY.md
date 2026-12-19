@@ -27,7 +27,7 @@ _Avoid_: placeholder, variable, template
 distinct setting, made when the first such node starts and closed when the last one stops. Connects lazily.
 
 **Result** — What a Query node puts on the message: `rows` (a list of objects), `first-row`, `row-count` or
-`nothing`. Whole or refused in words, never cut: past Most rows or past about 4 MiB (as the server counts messages)
+`nothing`. Whole or refused in words, never cut: past Most rows or past about 4 MB (as the server counts messages)
 the message goes to the error output and the statement's changes are rolled back.
 
 **Statement** — One SQL command. A Query node's SQL is one statement (Transaction `per-message`) or several
@@ -61,7 +61,7 @@ Read back as text, JSON or base64 (*Read as*).
 
 ## InfluxDB
 
-**Batch** — The lines InfluxDB Write sends in one request: at most *Batch size* lines and 1 MiB (a line alone may be more).
+**Batch** — The lines InfluxDB Write sends in one request: at most *Batch size* lines and 1 MB (a line alone may be more).
 A message's points are written as one batch after another; a request that may have arrived is never sent again.
 
 **Bucket** — Where a v2 server keeps points. A v3 server calls it a *database*: the service's *Bucket or database* holds either.
@@ -103,7 +103,7 @@ _Avoid_: row, record
 
 **Extended JSON** — MongoDB's JSON with types: `{"$oid": …}`, `{"$date": …}`, `{"$numberLong": …}`, `{"$numberDecimal": …}`. Relaxed (the default) writes numbers plainly; canonical types every number. Read in both forms.
 
-**Limit** — A MongoDB node's setting: the most documents a find or aggregate returns. Past it the result stops, by design; past about 4 MiB the message is refused, never cut.
+**Limit** — A MongoDB node's setting: the most documents a find or aggregate returns. Past it the result stops, by design; past about 4 MB the message is refused, never cut.
 
 **Parameter** — A value bound at a `{"$param": "name"}` placeholder in a MongoDB node's JSON, from a path in the message or a fixed value. It is only ever a value: one holding an operator, a regular expression or code is refused.
 _Avoid_: placeholder (the `{"$param"}` object is the placeholder; the row is the Parameter), variable, template

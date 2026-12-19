@@ -65,7 +65,7 @@ class QueryLimitTest {
         query(PG.service(), Map.of("sql", "INSERT INTO made SELECT g FROM generate_series(1, 9000) g RETURNING n, repeat('x', 500) AS pad"))) {
       h.send("{}");
       String what = h.nextError().error().what();
-      assertThat(what).startsWith("The result comes to more than about 4 MiB").contains("rolled back");
+      assertThat(what).startsWith("The result comes to more than about 4 MB").contains("rolled back");
     }
     assertThat(PG.one("SELECT count(*) FROM made")).isEqualTo("0");
   }
@@ -74,7 +74,7 @@ class QueryLimitTest {
   void oneHugeValueIsRefusedInWordsByTheFetchLimit() {
     try (var h = query(PG.service(), Map.of("sql", "SELECT repeat('x', 5 * 1024 * 1024) AS big"))) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MiB");
+      assertThat(h.nextError().error().what()).startsWith("The result comes to more than about 4 MB");
     }
   }
 

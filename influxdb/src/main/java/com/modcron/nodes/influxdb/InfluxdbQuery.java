@@ -56,7 +56,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " own: it is never filled in from the message, so a message can never change what"
             + " runs, only the values it runs with: a v3 query writes $name where a value goes, a"
             + " v2 query uses the name as a Flux variable (from(bucket: bucket)). A result is sent"
-            + " whole or not at all: more than Most rows, or an answer of more than 4 MiB, goes to"
+            + " whole or not at all: more than Most rows, or an answer of more than 4 MB, goes to"
             + " the error output in words. A query that may have reached InfluxDB is never sent"
             + " again. Flux rows are objects by column name (with _time, _value, _field,"
             + " _measurement and table), typed by the datatype InfluxDB gives each column; an empty"
@@ -148,7 +148,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
               help =
                   "The most rows a result may have (1 to 100,000). A result with more is not cut"
                       + " short: the message goes to the error output in words. An answer of more"
-                      + " than 4 MiB is refused too.")
+                      + " than 4 MB is refused too.")
           Integer mostRows,
       @Field(
               label = "Time limit (seconds)",

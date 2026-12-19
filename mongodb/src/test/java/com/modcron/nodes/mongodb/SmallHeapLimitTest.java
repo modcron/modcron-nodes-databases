@@ -73,7 +73,7 @@ class SmallHeapLimitTest {
 
   @Test
   void tenThousandWideDocumentsTwoAtOnceAt128MbAreRefusedInWords() throws Exception {
-    for (String line : run("wide", 100_000, 128)) assertThat(line).startsWith("refused: ").containsAnyOf("4 MiB", "working memory");
+    for (String line : run("wide", 100_000, 128)) assertThat(line).startsWith("refused: ").containsAnyOf("4 MB", "working memory");
   }
 
   @Test
@@ -99,6 +99,6 @@ class SmallHeapLimitTest {
 
   @Test
   void fiveDocumentsOfThreeMebibytesTwoAtOnceAt128MbAreRefusedInWords() throws Exception {
-    for (String line : run("huge", 100, 128)) assertThat(line).startsWith("refused: ").containsAnyOf("4 MiB", "working memory");
+    for (String line : run("huge", 100, 128)) assertThat(line).startsWith("refused: ").containsAnyOf("4 MB", "working memory");
   }
 }

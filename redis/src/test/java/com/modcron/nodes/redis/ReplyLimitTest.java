@@ -54,7 +54,7 @@ class ReplyLimitTest {
       get.send("\"big\"");
       assertThat(get.nextError().error().what())
           .isEqualTo(
-              "The reply is larger than Largest reply (1024 KiB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The connection was closed.");
+              "The reply is larger than Largest reply (1024 KB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The connection was closed.");
       get.send("\"small\"");
       assertThat(get.next("out").payload().asString()).isEqualTo("ok");
     }
@@ -81,7 +81,7 @@ class ReplyLimitTest {
       get.send("\"under\"");
       assertThat(get.next("out").payload().asString()).hasSize(1024 * 1024 - Resp.OVERHEAD);
       get.send("\"over\"");
-      assertThat(get.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KiB)");
+      assertThat(get.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KB)");
     }
   }
 
@@ -98,9 +98,9 @@ class ReplyLimitTest {
         var field = node(config("hash-get", "key", "hash", "hashField", "field7"));
         var narrow = node(config("command", "command", "LRANGE", "arguments", List.of("list", "0", "9")))) {
       hash.send("{}");
-      assertThat(hash.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KiB)");
+      assertThat(hash.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KB)");
       list.send("{}");
-      assertThat(list.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KiB)");
+      assertThat(list.nextError().error().what()).startsWith("The reply is larger than Largest reply (1024 KB)");
       field.send("{}");
       assertThat(field.next("out").payload().asString()).hasSize(1000);
       narrow.send("{}");
@@ -135,7 +135,7 @@ class ReplyLimitTest {
     }
     try (var get = node(config("get", "key", "k", "mostReplyKib", 1))) {
       get.send("{}");
-      assertThat(get.nextError().error().what()).startsWith("The reply is larger than Largest reply (1 KiB)");
+      assertThat(get.nextError().error().what()).startsWith("The reply is larger than Largest reply (1 KB)");
     }
   }
 
@@ -150,7 +150,7 @@ class ReplyLimitTest {
       getdel.send("{}");
       String what = getdel.nextError().error().what();
       assertThat(what)
-          .startsWith("The reply is larger than Largest reply (1024 KiB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The command ran on the server; only its reply was too large to read, and its effect stands:")
+          .startsWith("The reply is larger than Largest reply (1024 KB) (a value of 3,145,728 bytes): it was not read past the limit and nothing was sent on. The command ran on the server; only its reply was too large to read, and its effect stands:")
           .contains("GETDEL, LPOP, RPOP, SPOP")
           .doesNotContain("safe to run again");
       lpop.send("{}");

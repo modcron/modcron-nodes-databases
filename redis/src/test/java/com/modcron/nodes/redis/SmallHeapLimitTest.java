@@ -64,7 +64,7 @@ class SmallHeapLimitTest {
       j.set("big", "x".repeat(60 << 20));
     }
     for (String line : run("{\"service\":\"r\",\"operation\":\"get\",\"key\":\"{{payload.key}}\"}", "big", 128))
-      assertThat(line).startsWith("refused: The reply is larger than Largest reply (1024 KiB)");
+      assertThat(line).startsWith("refused: The reply is larger than Largest reply (1024 KB)");
   }
 
   /** A value just under the default limit, twice at once: each is sent whole. */

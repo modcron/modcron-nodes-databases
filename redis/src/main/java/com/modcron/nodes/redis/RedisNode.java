@@ -203,15 +203,15 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
                       + " JSON. base64: any bytes, as base64 text.")
           String readAs,
       @Field(
-              label = "Largest reply (KiB)",
+              label = "Largest reply (KB)",
               kind = FieldKind.NUMBER,
               defaultValue = "1024",
               showWhen = "operation=get|hash-get|list-pop|command",
               help =
-                  "The most the server's reply may come to (1 to 16,384 KiB, as the protocol counts"
+                  "The most the server's reply may come to (1 to 16,384 KB, as the protocol counts"
                       + " it). A reply larger than this is not read past the limit and goes to the"
                       + " error output in words, never cut short; its connection is closed. A key"
-                      + " that holds more than a few MiB belongs in a file or a database.")
+                      + " that holds more than a few MB belongs in a file or a database.")
           Integer mostReplyKib,
       @Field(
               label = "Result path",
@@ -342,7 +342,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
     if (c.resultPath() != null && !c.resultPath().isBlank() && !Path.isValid(c.resultPath().strip()))
       problems.add(Problem.error("resultPath", "This is not a path, such as payload."));
     if (c.mostReplyKib() != null && (c.mostReplyKib() < 1 || c.mostReplyKib() > MOST_MOST_REPLY_KIB))
-      problems.add(Problem.error("mostReplyKib", "Largest reply is 1 to 16,384 KiB."));
+      problems.add(Problem.error("mostReplyKib", "Largest reply is 1 to 16,384 KB."));
     if (c.timeLimitSeconds() != null && (c.timeLimitSeconds() < 1 || c.timeLimitSeconds() > MOST_TIME_LIMIT))
       problems.add(Problem.error("timeLimitSeconds", "The time limit is 1 to 300 seconds."));
     return problems;
@@ -467,7 +467,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
   }
 
   private NodeError tooBig(long limit, long announced, String operation) {
-    String size = (limit >> 10) + " KiB)" + (announced > 0 ? " (a value of " + String.format("%,d", announced) + " bytes)" : "");
+    String size = (limit >> 10) + " KB)" + (announced > 0 ? " (a value of " + String.format("%,d", announced) + " bytes)" : "");
     if (operation.equals("command"))
       // the command was sent and has run: only its reply was refused
       return new NodeError(

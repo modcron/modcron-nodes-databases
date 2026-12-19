@@ -156,6 +156,6 @@ class RedisInTest {
     var none = new RedisIn.Config("r", List.of(), null, null, null);
     assertThat(new RedisIn().validate(none, null)).extracting(p -> p.message()).containsExactly("Give at least one channel or pattern to subscribe to.");
     var bad = new RedisIn.Config("r", List.of("c"), null, null, 0);
-    assertThat(new RedisIn().validate(bad, null)).extracting(p -> p.message()).containsExactly("Largest message is 1 to 16,384 KiB.");
+    assertThat(new RedisIn().validate(bad, null)).extracting(p -> p.message()).containsExactly("Largest message is 1 to 16,384 KB.");
   }
 }

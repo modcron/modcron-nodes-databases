@@ -155,7 +155,7 @@ class WriteTest {
     try (NodeHarness h = influx.write(c, influx.v2()).start()) {
       h.send("{\"p\":[{\"t\":\"" + big + "\"},{\"t\":\"" + big + "\"},{\"t\":\"" + big + "\"}]}");
       assertThat(h.nextError().error().what())
-          .isEqualTo("The lines come to more than 8 MiB, the most one message may write. Nothing was written: write the points in several messages.");
+          .isEqualTo("The lines come to more than 8 MB, the most one message may write. Nothing was written: write the points in several messages.");
       assertThat(influx.fake.seen()).isEmpty();
     }
   }

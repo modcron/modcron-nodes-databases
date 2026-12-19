@@ -70,7 +70,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " parameters, and puts the rows, the first row or the row count on the message."
             + " The SQL is the node's own: it is never filled in from the message, so a message"
             + " can never change what runs, only the values it runs with. A result is sent whole or"
-            + " not at all: more than Most rows, or more than about 4 MiB, goes to the error output"
+            + " not at all: more than Most rows, or more than about 4 MB, goes to the error output"
             + " in words, and the statement's changes are rolled back. A statement that may have"
             + " reached the database is never sent again. Errors go to the error output with the"
             + " SQLSTATE and the database's own message. In a test run only a plain SELECT runs,"
@@ -173,7 +173,7 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
                   "The most rows a result may have (1 to 100,000). A result with more is not cut"
                       + " short: the message goes to the error output in words and the"
                       + " statement's changes are rolled back. A result is also refused past about"
-                      + " 4 MiB as the server counts messages, which usually comes first for"
+                      + " 4 MB as the server counts messages, which usually comes first for"
                       + " rows of more than a few short columns: read large tables in pages with"
                       + " LIMIT and a WHERE on the last key read.")
           Integer mostRows,
@@ -588,7 +588,7 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
       cost += rowCost;
       if (cost + attached[0] > MOST_RESULT_BYTES)
         throw new NodeError(
-            "The result comes to more than about 4 MiB as the server counts messages (at row "
+            "The result comes to more than about 4 MB as the server counts messages (at row "
                 + String.format("%,d", rowNumber[0])
                 + "): nothing was sent on, and the statement's changes, if any, were rolled back."
                 + " Narrow the query, choose fewer columns, or read it in pages (LIMIT, and a"
@@ -713,9 +713,9 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
           e);
     if (e.getMessage() != null && e.getMessage().contains("maxResultBuffer"))
       return new NodeError(
-          "The result comes to more than about 4 MiB (one fetch of rows was larger than "
+          "The result comes to more than about 4 MB (one fetch of rows was larger than "
               + (PgDataSource.FETCH_BUFFER_BYTES >> 20)
-              + " MiB): nothing was sent on, and the statement's changes, if any, were rolled"
+              + " MB): nothing was sent on, and the statement's changes, if any, were rolled"
               + " back. Narrow the query, choose fewer columns, or read it in pages.",
           e);
     if (Failures.connectionLost(e)) {

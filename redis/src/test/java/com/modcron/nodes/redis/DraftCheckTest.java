@@ -42,7 +42,7 @@ class DraftCheckTest {
 
   @Test
   void numbersOutOfRangeAreSaid() {
-    assertThat(says(config("get", "k", null, null, null, null, null, 0, 0))).containsExactly("mostReplyKib: Largest reply is 1 to 16,384 KiB.", "timeLimitSeconds: The time limit is 1 to 300 seconds.");
+    assertThat(says(config("get", "k", null, null, null, null, null, 0, 0))).containsExactly("mostReplyKib: Largest reply is 1 to 16,384 KB.", "timeLimitSeconds: The time limit is 1 to 300 seconds.");
     assertThat(says(config("get", "k", null, null, null, null, null, 16385, 301))).hasSize(2);
     assertThat(says(config("set", "k", null, "payload", -1, null, null, null, null))).containsExactly("expireSeconds: Expires after is 1 to 31,536,000 seconds, or empty for never.");
     assertThat(says(config("get", "k", null, null, null, null, null, 16384, 300))).isEmpty();
