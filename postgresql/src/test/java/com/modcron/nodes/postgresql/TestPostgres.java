@@ -301,7 +301,7 @@ final class TestPostgres implements BeforeAllCallback {
       }
     }
 
-    private static java.io.File log(Path data) {
+    static java.io.File log(Path data) {
       try {
         Path folder = Path.of("target", "postgres-logs");
         Files.createDirectories(folder);
