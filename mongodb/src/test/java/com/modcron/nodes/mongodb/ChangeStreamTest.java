@@ -137,6 +137,22 @@ class ChangeStreamTest {
     }
   }
 
+  /**
+   * The alarm, within a time. After the server stops, the driver first tries to carry the broken
+   * change stream on and waits for a server for as long as the node lets it
+   * ({@link Settings#WAIT_SECONDS}); only then does the node see the failure and raise its alarm.
+   * So the alarm may come as late as that wait (measured under load: 10.0 s after the stop), and a
+   * wait of exactly that is a race: the bound is the node's wait plus room.
+   */
+  private static com.modcron.engine.Alarm alarmWithin(NodeHarness h, Duration within) throws InterruptedException {
+    long end = System.nanoTime() + within.toNanos();
+    while (h.alarm() == null && System.nanoTime() < end) {
+      Thread.sleep(20);
+    }
+    assertThat(h.alarm()).as("The node raised no alarm within " + within).isNotNull();
+    return h.alarm();
+  }
+
   @Test
   void aStopAndStartOfTheServerIsAnAlarmUntilItWatchesAgainAndNothingIsLost() throws Exception {
     try (var h = watch("restart")) {
@@ -144,7 +160,7 @@ class ChangeStreamTest {
       MONGO.insert("restart", "{_id: 1}");
       h.next("out", Duration.ofSeconds(30));
       MONGO.server().stop();
-      var alarm = h.awaitAlarm();
+      var alarm = alarmWithin(h, Duration.ofSeconds(Settings.WAIT_SECONDS + 20));
       assertThat(alarm.text()).startsWith("Not watching restart: ").doesNotContain("127.0.0.1").doesNotContain(String.valueOf(MONGO.port()));
       MONGO.server().startAgain();
       watching(h, 2);
