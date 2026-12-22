@@ -223,7 +223,7 @@ final class TestPostgres implements BeforeAllCallback {
         driverRegistered();
         Path data = Files.createTempDirectory("modcron-pg-");
         Path certificates = tls ? Certificates.make(Files.createTempDirectory("modcron-pg-tls-")) : null;
-        EmbeddedPostgres pg = builder(data, 0, certificates).start();
+        EmbeddedPostgres pg = started(builder(data, 0, certificates), data);
         Server s = new Server(pg, data, certificates, tls);
         try (Connection c = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:" + pg.getPort() + "/postgres", ADMIN, "");
             Statement st = c.createStatement()) {
@@ -237,7 +237,7 @@ final class TestPostgres implements BeforeAllCallback {
       }
     }
 
-    private static EmbeddedPostgres.Builder builder(Path data, int port, Path certificates) {
+    static EmbeddedPostgres.Builder builder(Path data, int port, Path certificates) {
       EmbeddedPostgres.Builder b =
           EmbeddedPostgres.builder()
               .setDataDirectory(data)
@@ -274,6 +274,33 @@ final class TestPostgres implements BeforeAllCallback {
       return b;
     }
 
+    /**
+     * Starts the server. When the start fails (initdb or the server itself), the failure carries the
+     * server's own output, which initdb writes to the same file: its exit code and its error lines,
+     * so a start that fails under load is read, not guessed at.
+     */
+    static EmbeddedPostgres started(EmbeddedPostgres.Builder b, Path data) throws IOException {
+      try {
+        return b.start();
+      } catch (IOException | RuntimeException e) {
+        String said;
+        try {
+          java.util.List<String> lines = Files.readAllLines(log(data).toPath());
+          said = String.join("\n", lines.subList(Math.max(0, lines.size() - 40), lines.size()));
+        } catch (IOException | RuntimeException unreadable) {
+          said = "(its output could not be read: " + unreadable + ")";
+        }
+        throw new IllegalStateException(
+            "The embedded PostgreSQL did not start: "
+                + e
+                + "\nIts output (last 40 lines of "
+                + log(data)
+                + "):\n"
+                + (said.isBlank() ? "(nothing)" : said),
+            e);
+      }
+    }
+
     private static java.io.File log(Path data) {
       try {
         Path folder = Path.of("target", "postgres-logs");
@@ -295,7 +322,7 @@ final class TestPostgres implements BeforeAllCallback {
     void startAgain() {
       try {
         driverRegistered();
-        pg = builder(data, port, certificates).start();
+        pg = started(builder(data, port, certificates), data);
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       } catch (SQLException e) {
