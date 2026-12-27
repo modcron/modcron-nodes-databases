@@ -124,15 +124,15 @@ final class SqlText {
         } while (depth > 0 && i < n);
         if (depth > 0) return new Parsed(null, "This comment is never closed with */.", fromLine, fromCol);
       } else if (c == '\'') {
-        i = endOfQuoted(s, i, '\'', '\'');
+        i = endOfQuoted(s, i, '\'');
         if (i < 0) return new Parsed(null, "This string constant is never closed with '.", fromLine, fromCol);
         words.add("'"); // a value stands where a word would
       } else if (c == '"') {
-        i = endOfQuoted(s, i, '"', '"');
+        i = endOfQuoted(s, i, '"');
         if (i < 0) return new Parsed(null, "This quoted name is never closed with \".", fromLine, fromCol);
         words.add("\"");
       } else if (c == '[') {
-        i = endOfQuoted(s, i, ']', ']');
+        i = endOfQuoted(s, i, ']');
         if (i < 0) return new Parsed(null, "This name in brackets is never closed with ].", fromLine, fromCol);
         words.add("[");
       } else if (c == ':' && next == ':') {
@@ -204,7 +204,7 @@ final class SqlText {
   }
 
   /** The index just after the closing quote (a doubled closing quote is one), or -1 if there is none. */
-  private static int endOfQuoted(String s, int start, char open, char close) {
+  private static int endOfQuoted(String s, int start, char close) {
     int i = start + 1;
     while (i < s.length()) {
       char c = s.charAt(i);

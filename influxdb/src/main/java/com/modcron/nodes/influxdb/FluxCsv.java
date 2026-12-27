@@ -57,7 +57,7 @@ final class FluxCsv {
           header = record;
           continue;
         }
-        if (header.size() >= 3 && header.get(1).equals("error")) throw failure(record, header);
+        if (header.size() >= 3 && header.get(1).equals("error")) throw failure(record);
         ObjectNode row = F.objectNode();
         for (int i = 1; i < header.size() && i < record.size(); i++) {
           String name = header.get(i);
@@ -73,7 +73,7 @@ final class FluxCsv {
     return rows;
   }
 
-  private static NodeError failure(List<String> record, List<String> header) {
+  private static NodeError failure(List<String> record) {
     String message = record.size() > 1 ? record.get(1) : "";
     String ref = record.size() > 2 && !record.get(2).isEmpty() ? " (reference " + record.get(2) + ")" : "";
     return new NodeError("InfluxDB could not run the query: " + (message.isEmpty() ? "no reason given" : message) + ref);

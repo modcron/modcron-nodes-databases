@@ -712,10 +712,10 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
       var args = shown.putArray("arguments");
       if (op.equals("list-pop")) {
         // the script that guards the pop is not what an operator means: the key, and what the pop is
-        args.add(describe(op, 3, req.args().get(3)));
+        args.add(describe(req.args().get(3)));
         shown.put("note", "The element is taken only if it is no larger than Largest reply; otherwise it stays in the list.");
       } else {
-        for (int i = 1; i < req.args().size(); i++) args.add(describe(op, i, req.args().get(i)));
+        for (int i = 1; i < req.args().size(); i++) args.add(describe(req.args().get(i)));
       }
       host.log().info("Simulated: would send " + req.shown() + "; nothing was sent.");
       return Outputs.to("out", in.withValueAt(resultPath(c), shown));
@@ -746,7 +746,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
   }
 
   /** An argument in the test run's display: text as text; long values cut for the display only. */
-  private static String describe(String op, int index, byte[] arg) {
+  private static String describe(byte[] arg) {
     String t = new String(arg, java.nio.charset.StandardCharsets.UTF_8);
     return t.length() > 200 ? t.substring(0, 200) + "… (" + arg.length + " bytes)" : t;
   }

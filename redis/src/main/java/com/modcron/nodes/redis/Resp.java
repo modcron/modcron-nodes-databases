@@ -141,7 +141,7 @@ final class Resp {
     }
 
     /** One line without its CRLF, at most 64 KiB (a status or error line, or a length). */
-    private String line(Budget b) throws IOException {
+    private String line() throws IOException {
       StringBuilder s = new StringBuilder();
       while (true) {
         int c = read1();
@@ -172,21 +172,21 @@ final class Resp {
       int type = read1();
       switch (type) {
         case '+': {
-          String l = line(b);
+          String l = line();
           b.take(OVERHEAD + l.length(), l.length());
           return new Reply.Status(l);
         }
         case '-': {
-          String l = line(b);
+          String l = line();
           b.take(OVERHEAD + l.length(), l.length());
           return new Reply.Failure(l);
         }
         case ':': {
           b.take(OVERHEAD, -1);
-          return new Reply.Integer(length(line(b)));
+          return new Reply.Integer(length(line()));
         }
         case '$': {
-          long len = length(line(b));
+          long len = length(line());
           if (len < 0) {
             b.take(OVERHEAD, -1);
             return new Reply.Bulk(null);
@@ -209,7 +209,7 @@ final class Resp {
           return new Reply.Bulk(bytes);
         }
         case '*': {
-          long n = length(line(b));
+          long n = length(line());
           if (n < 0) {
             b.take(OVERHEAD, -1);
             return new Reply.Items(null);

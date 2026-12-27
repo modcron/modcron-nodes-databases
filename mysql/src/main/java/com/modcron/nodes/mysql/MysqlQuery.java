@@ -565,7 +565,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
           }
           run.sent = true; // from here on, the statement may have reached the server
           boolean rows = b.values().isEmpty() ? st.execute(b.driverText()) : ((PreparedStatement) st).execute();
-          if (last) result = result(st, rows, run, host, c, memory, zone);
+          if (last) result = result(st, rows, run, c, memory, zone);
           else drain(st, rows);
         } catch (Error cut) {
           // the engine cut the work short (working memory taken back): nothing more is read, the
@@ -626,7 +626,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
   }
 
   /** The result of the last statement, as its Result says. */
-  private Result result(Statement st, boolean rows, Run run, NodeHost<Config> host, Config c, MemoryLease memory, ZoneId zone)
+  private Result result(Statement st, boolean rows, Run run, Config c, MemoryLease memory, ZoneId zone)
       throws SQLException, NodeError {
     String mode = mode(c);
     switch (mode) {
@@ -646,7 +646,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
           return new Result(mode.equals("rows") ? F.arrayNode() : F.nullNode(), List.of());
         ResultSet r = st.getResultSet();
         try {
-          return rows(r, run, host, c, memory, zone, mode.equals("first-row"));
+          return rows(r, run, c, memory, zone, mode.equals("first-row"));
         } finally {
           if (!run.abandoned) r.close();
         }
@@ -655,7 +655,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
   }
 
   /** The rows of a result set, counted as they are built: whole, or refused in words. */
-  private Result rows(ResultSet r, Run run, NodeHost<Config> host, Config c, MemoryLease memory, ZoneId zone, boolean first)
+  private Result rows(ResultSet r, Run run, Config c, MemoryLease memory, ZoneId zone, boolean first)
       throws SQLException, NodeError {
     ResultSetMetaData meta = r.getMetaData();
     int columns = meta.getColumnCount();

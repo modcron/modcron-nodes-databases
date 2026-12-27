@@ -472,7 +472,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
       for (int from = 0; from < lines.count(); ) {
         int to = batchEnd(lines, from, batch);
         number++;
-        KitRequest r = t.v3() ? v3(t, bucket, precision) : v2(t, bucket, precision);
+        KitRequest r = t.v3() ? v3(bucket, precision) : v2(t, bucket, precision);
         int off = lines.start(from);
         int len = lines.end(to - 1) - off;
         byte[] data = lines.data();
@@ -491,7 +491,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
     return KitRequest.post("/api/v2/write").query("org", t.orgForV2()).query("bucket", bucket).query("precision", precision);
   }
 
-  private static KitRequest v3(InfluxdbService.Target t, String bucket, String precision) {
+  private static KitRequest v3(String bucket, String precision) {
     String p =
         switch (precision) {
           case "s" -> "second";

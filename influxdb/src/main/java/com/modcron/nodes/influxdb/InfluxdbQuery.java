@@ -284,7 +284,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     try (KitHttp http = Api.client(host, t, Duration.ofSeconds(limit), MOST_RESULT_BYTES);
         MemoryLease lease = host.memory().reserve(64L << 10)) {
       try (KitAnswer a = send(http, request)) {
-        rows = t.v3() ? sqlRows(a, most, host, lease) : fluxRows(a, most, host, lease);
+        rows = t.v3() ? sqlRows(a, most) : fluxRows(a, most, lease);
       }
     }
     int total = rows.size();
@@ -395,7 +395,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
 
   // ------------------------------------------------------------------ the answers
 
-  private static List<JsonNode> fluxRows(KitAnswer a, int most, NodeHost<Config> host, MemoryLease lease) throws NodeError {
+  private static List<JsonNode> fluxRows(KitAnswer a, int most, MemoryLease lease) throws NodeError {
     lease.grow(Math.max(1, a.size()) * 3L); // the rows are built from the answer's text: about three times its size
     try {
       return new ArrayList<>(FluxCsv.rows(new ByteArrayInputStream(a.bytes()), most));
@@ -404,7 +404,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     }
   }
 
-  private static List<JsonNode> sqlRows(KitAnswer a, int most, NodeHost<Config> host, MemoryLease lease) throws NodeError {
+  private static List<JsonNode> sqlRows(KitAnswer a, int most) throws NodeError {
     JsonNode body = a.json(); // counted in working memory as it is parsed
     if (!body.isArray()) throw new NodeError("InfluxDB's answer is not a list of rows.");
     if (body.size() > most) throw tooMany(most);

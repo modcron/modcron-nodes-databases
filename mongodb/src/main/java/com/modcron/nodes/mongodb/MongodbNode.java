@@ -348,10 +348,10 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     else if (collectionProblem(c.collection().strip()) != null)
       problems.add(Problem.error("collection", collectionProblem(c.collection().strip())));
     Set<String> used = new HashSet<>();
-    if (filtered(op)) check(problems, "filter", c.filter(), false, used, false);
+    if (filtered(op)) check(problems, "filter", c.filter(), false, used);
     if (op.equals("find")) {
-      check(problems, "projection", c.projection(), false, used, true);
-      check(problems, "sort", c.sort(), false, used, true);
+      check(problems, "projection", c.projection(), false, used);
+      check(problems, "sort", c.sort(), false, used);
     }
     if (op.startsWith("update-")) checkUpdate(problems, c.update(), used);
     if (op.equals("aggregate")) checkPipeline(problems, c.pipeline(), used);
@@ -406,7 +406,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     return null;
   }
 
-  private static void check(List<Problem> problems, String field, String text, boolean aggregate, Set<String> used, boolean optional) {
+  private static void check(List<Problem> problems, String field, String text, boolean aggregate, Set<String> used) {
     if (text == null || text.isBlank()) return;
     if (text.contains("{{")) {
       problems.add(Problem.error(field, "{{…}} is never filled in from the message: a message could then change what the operation does. Use {\"$param\": \"name\"} and a row in Parameters."));
@@ -638,7 +638,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     MemoryLease memory = host.memory().reserve(FETCH_RESERVE, Duration.ofSeconds(limit));
     Result result;
     try {
-      MongoClient client = client(host);
+      MongoClient client = client();
       try {
         result = run(client, p, name, limit, memory, false);
       } catch (NodeError | com.modcron.node.TriggerDisabled e) {
@@ -660,7 +660,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
   }
 
   /** The client of this node's settings: made on the first message, after its place in the connections share. */
-  private MongoClient client(NodeHost<Config> host) throws NodeError {
+  private MongoClient client() throws NodeError {
     Clients.Link l;
     synchronized (this) {
       if (link == null) link = Clients.open(settings, tls, "shared", settings.mostConnections(), MOST_TIME_LIMIT + 10);
@@ -875,7 +875,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
       } catch (RuntimeException e) {
         String cause = Failures.notSent(e, owned.lastTrouble()) ? Failures.connectCause(e, owned.lastTrouble()) : null;
         if (cause != null) throw new NodeError("Not run: Cannot reach the database of service " + serviceName + ": " + cause + ".", e);
-        throw refusalQuiet(e, p, limit);
+        throw refusalQuiet(e, limit);
       }
     } catch (RuntimeException | NodeError e) {
       memory.close();
@@ -886,7 +886,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
   }
 
   /** A failure in a simulation, in words, without touching the node's alarm. */
-  private NodeError refusalQuiet(RuntimeException e, Prepared p, int limit) {
+  private NodeError refusalQuiet(RuntimeException e, int limit) {
     if (Failures.timedOutOnServer(e)) return new NodeError("The read ran past its time limit of " + limit + " s and was given up.", e);
     if (Failures.notSent(e, null)) return new NodeError("Not run: no server of service " + serviceName + " could be used within " + Settings.WAIT_SECONDS + " s.", e);
     if (e instanceof IllegalArgumentException) return new NodeError("The MongoDB client refused the operation: " + Failures.scrub(Why.of(e), settings), e);

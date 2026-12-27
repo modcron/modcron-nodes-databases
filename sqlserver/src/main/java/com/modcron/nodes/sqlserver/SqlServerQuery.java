@@ -386,7 +386,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
         Connection conn = borrow(host);
         Run run = new Run(conn);
         try {
-          result = run(run, host, c, bound, memory, false);
+          result = run(run, c, bound, memory, false);
           break;
         } catch (SQLException e) {
           if (!run.sent && Failures.connectionLost(e) && !retried) {
@@ -433,7 +433,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
    * Runs the batch on the connection: the session settings first, then the batch, in a transaction
    * unless the node says none. A test run ({@code preview}) always rolls the transaction back.
    */
-  private Result run(Run run, NodeHost<Config> host, Config c, Bound bound, MemoryLease memory, boolean preview)
+  private Result run(Run run, Config c, Bound bound, MemoryLease memory, boolean preview)
       throws SQLException, NodeError {
     int limit = timeLimit(c);
     Connection conn = run.conn;
@@ -455,7 +455,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
         int at = 1;
         for (Object v : bound.values()) at = Values.bind(ps, at, v);
         run.sent = true; // from here on, the batch may have reached the server
-        result = results(ps, ps.execute(), host, c, memory, preview);
+        result = results(ps, ps.execute(), c, memory, preview);
       }
       stillHeld(memory);
       if (run.transaction) {
@@ -477,7 +477,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
    * The batch's results, all read so that an error late in the batch is seen: the result is the
    * first result set (rows, first-row), or the rows changed (row-count).
    */
-  private Result results(PreparedStatement ps, boolean isResultSet, NodeHost<Config> host, Config c, MemoryLease memory, boolean preview)
+  private Result results(PreparedStatement ps, boolean isResultSet, Config c, MemoryLease memory, boolean preview)
       throws SQLException, NodeError {
     String mode = mode(c);
     Result first = null;
@@ -489,7 +489,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
           if (first == null && firstRows < 0 && (mode.equals("rows") || mode.equals("first-row"))) {
             boolean read = false;
             try {
-              first = rows(r, host, c, memory, mode.equals("first-row"), preview);
+              first = rows(r, c, memory, mode.equals("first-row"), preview);
               read = true;
             } finally {
               // a result that is refused, or a node stopped meanwhile: the server is told to stop
@@ -540,7 +540,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
    * The rows of a result set, counted as they are built: whole, or refused in words. A test run
    * stops quietly after its first rows.
    */
-  private Result rows(ResultSet r, NodeHost<Config> host, Config c, MemoryLease memory, boolean first, boolean preview)
+  private Result rows(ResultSet r, Config c, MemoryLease memory, boolean first, boolean preview)
       throws SQLException, NodeError {
     ResultSetMetaData meta = r.getMetaData();
     int columns = meta.getColumnCount();
@@ -851,7 +851,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
       }
       Run run = new Run(conn);
       try {
-        result = run(run, host, c, bound, memory, true);
+        result = run(run, c, bound, memory, true);
       } catch (SQLException e) {
         memory.close();
         throw refusal(e, run, c);
