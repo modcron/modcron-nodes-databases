@@ -157,7 +157,7 @@
         <!-- After the jar is built: PluginJarIT reads it as a server would. -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>3.7.0</version>
         <configuration>
           <!-- the plugin's classes only in the jar, never on the test's own class path -->
           <classesDirectory>${project.build.directory}/no-plugin-classes</classesDirectory>
