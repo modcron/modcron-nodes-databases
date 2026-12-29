@@ -19,7 +19,7 @@ modcron-nodes-postgresql (postgresql/)
   HikariCP 7.1.0 (com.zaxxer:HikariCP)
     Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
     com.modcron.postgresql.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
-  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+  SLF4J API and SLF4J NOP provider 2.0.20 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
     Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
     logs nowhere. Relocated to com.modcron.postgresql.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
 
@@ -53,7 +53,7 @@ modcron-nodes-sqlserver (sqlserver/)
   HikariCP 7.1.0 (com.zaxxer:HikariCP)
     Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
     com.modcron.sqlserver.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
-  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+  SLF4J API and SLF4J NOP provider 2.0.20 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
     Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
     logs nowhere. Relocated to com.modcron.sqlserver.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
 
@@ -79,7 +79,7 @@ modcron-nodes-mysql (mysql/)
   HikariCP 7.1.0 (com.zaxxer:HikariCP)
     Copyright (c) Brett Wooldridge. Apache License 2.0. The connection pool. Relocated to
     com.modcron.mysql.shaded.hikari. See LICENSES/HikariCP-Apache-2.0.txt. https://github.com/brettwooldridge/HikariCP
-  SLF4J API and SLF4J NOP provider 2.0.17 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
+  SLF4J API and SLF4J NOP provider 2.0.20 (org.slf4j:slf4j-api, org.slf4j:slf4j-nop)
     Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland). MIT licence. HikariCP logs through it; the plugin's copy
     logs nowhere. Relocated to com.modcron.mysql.shaded.slf4j. See LICENSES/slf4j-MIT.txt. https://www.slf4j.org
 
