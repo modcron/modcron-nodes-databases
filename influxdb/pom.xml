@@ -18,6 +18,9 @@
   <properties>
     <!-- The plugin kit, shaded into the jar and relocated under this plugin's own package. -->
     <kit.version>0.1.0-SNAPSHOT</kit.version>
+    <!-- The commit of the plugin kit this plugin is built on, recorded in the jar's manifest (Modcron-Kit): set it
+         to the kit in the local Maven repository before a release. -->
+    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
     <!-- This module is built for Node API 0.7 (the engine its tests run on needs it). -->
     <modcron.node-api.version>0.7.0</modcron.node-api.version>
     <asm.version>9.11.1</asm.version>
@@ -107,6 +110,7 @@
               <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
               <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
               <Modcron-Plugin-Repository>modcron/modcron-nodes-databases</Modcron-Plugin-Repository>
+              <Modcron-Kit>${modcron.kit.commit}</Modcron-Kit>
             </manifestEntries>
           </archive>
         </configuration>
