@@ -17,6 +17,7 @@ final class Lines {
   private int[] ends = new int[256];
   private int count;
   private int size;
+  private boolean anyWithoutTime;
   /** What the lease holds for this buffer. */
   private long held;
 
@@ -25,8 +26,8 @@ final class Lines {
     this.held = lease.bytes();
   }
 
-  /** Adds a line; {@code newline} follows it in the buffer. */
-  void add(String line) {
+  /** Adds a line, which says whether it has a time of its own; {@code newline} follows it in the buffer. */
+  void add(String line, boolean hasTime) {
     byte[] b = line.getBytes(StandardCharsets.UTF_8);
     long need = (long) size + b.length + 1;
     if (need > data.length) {
@@ -42,6 +43,7 @@ final class Lines {
     size += b.length;
     data[size++] = '\n';
     ends[count++] = size;
+    anyWithoutTime |= !hasTime;
   }
 
   /** Counts {@code more} bytes in working memory (refused in words when there is no room). */
@@ -53,6 +55,11 @@ final class Lines {
 
   int count() {
     return count;
+  }
+
+  /** Whether InfluxDB gives a time to any of the points: written again, such a point is another one. */
+  boolean anyWithoutTime() {
+    return anyWithoutTime;
   }
 
   long bytes() {

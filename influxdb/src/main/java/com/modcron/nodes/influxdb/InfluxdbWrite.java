@@ -14,6 +14,7 @@ import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
 import com.modcron.node.Outputs;
+import com.modcron.node.Overloaded;
 import com.modcron.node.Problem;
 import com.modcron.node.ProcessNode;
 import com.modcron.node.ServiceView;
@@ -39,8 +40,10 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>Every point is checked and built before the first request, so a point that cannot be
  *       written exactly (a text for a number, a tag with a line break) refuses the message with
  *       nothing written.
- *   <li>A request that may have reached InfluxDB is never sent again. When a batch fails, the
+ *   <li>A request that may have reached InfluxDB is not sent again. When a batch fails, the
  *       error says which points were written before it and which were not.
+ *   <li>After a stop between two requests, points that all have a time of their own are written again
+ *       from the beginning (they overwrite themselves); others are not ({@link WrittenSoFar}).
  *   <li>A message holds at most Most points, and the lines at most {@link #MOST_BYTES}: more is
  *       refused in words, never cut.
  * </ul>
@@ -58,8 +61,10 @@ import tools.jackson.databind.node.ObjectNode;
             + " size lines. Every point is checked before the first request, so a point that cannot"
             + " be written exactly (a text where the field is a number, a tag holding a line break)"
             + " refuses the whole message with nothing written. A request that may have reached"
-            + " InfluxDB is never sent again: if a batch fails, the error says which points were"
-            + " written before it and which were not. Numbers are written as float unless a field's"
+            + " InfluxDB is not sent again: if a batch fails, the error says which points were"
+            + " written before it and which were not. After a stop between two requests, points that"
+            + " all have a time of their own are written again from the beginning (they overwrite"
+            + " themselves); others are not, and the error says how many were written. Numbers are written as float unless a field's"
             + " type is integer (InfluxDB refuses a field written as float that was first written"
             + " as integer, and the other way round). In a simulation nothing is sent: the result"
             + " shows how many points and requests there would be and the first lines."
@@ -216,7 +221,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
   /** The lines a simulation shows. */
   static final int PREVIEW_LINES = 5;
 
-  private static final JsonNodeFactory F = JsonNodeFactory.instance;
+  static final JsonNodeFactory F = JsonNodeFactory.instance;
 
   // ------------------------------------------------------------------ the draft check
 
@@ -295,6 +300,24 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
+    // before the service is asked for or any field is read: whatever has changed since, those points are written
+    WrittenSoFar.refuseIfCut(host, in);
+    boolean saidByTheMessage = false;
+    try {
+      Outputs out = write(in, host);
+      saidByTheMessage = true;
+      return out;
+    } catch (NodeError | Overloaded e) {
+      saidByTheMessage = true;
+      WrittenSoFar.forget(host, in); // the message leaves by the error output, in words of its own
+      throw e;
+    } finally {
+      if (!saidByTheMessage) WrittenSoFar.log(host, in);
+    }
+    // anything else thrown (the engine ending a wait, a crash it may retry) keeps what was written
+  }
+
+  private static Outputs write(Message in, NodeHost<Config> host) throws NodeError {
     Config c = host.config();
     InfluxdbService.Target t = InfluxdbService.of(host, c.service());
     String bucket = t.bucketFor(c.bucket());
@@ -336,7 +359,8 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
             + " in " + Support.count(requests, "request") + "; nothing was sent.");
         return Outputs.to("out", Support.write(in, c.resultPath(), result));
       }
-      send(host, t, bucket, precision, Duration.ofSeconds(limit), lines, batch);
+      send(in, host, t, bucket, precision, Duration.ofSeconds(limit), lines, batch);
+      WrittenSoFar.forget(host, in);
       host.log().info("Wrote " + Support.count(lines.count(), "point") + " to " + bucket + " in "
           + Support.count(requests, "request") + ".");
       out = Support.write(in, c.resultPath(), result);
@@ -396,7 +420,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
           JsonNode v = key(p, tKey);
           if (v != null && !v.isNull() && !v.isMissingNode()) time = LineProtocol.time(v, precision);
         }
-        lines.add(LineProtocol.line(m, tags, fields, time));
+        lines.add(LineProtocol.line(m, tags, fields, time), time != null);
         if (lines.bytes() > MOST_BYTES) throw tooLarge();
       } catch (NodeError e) {
         if (e instanceof TooLarge) throw e;
@@ -457,6 +481,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
   }
 
   private static void send(
+      Message in,
       NodeHost<Config> host,
       InfluxdbService.Target t,
       String bucket,
@@ -472,6 +497,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
       for (int from = 0; from < lines.count(); ) {
         int to = batchEnd(lines, from, batch);
         number++;
+        if (from > 0 && lines.anyWithoutTime()) WrittenSoFar.keep(host, in, from, lines.count());
         KitRequest r = t.v3() ? v3(bucket, precision) : v2(t, bucket, precision);
         int off = lines.start(from);
         int len = lines.end(to - 1) - off;
