@@ -73,7 +73,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " can never change what runs, only the values it runs with. A result is sent whole or"
             + " not at all: more than Most rows, or more than about 4 MB, goes to the error output"
             + " in words, and the statement's changes are rolled back. A statement that may have"
-            + " reached the database is never sent again."
+            + " reached the database is not sent again."
             + " A statement still running when the stop wait of a deploy or stop ends goes to the"
             + " error output as interrupted and is not committed. It may still have been carried"
             + " out: if it was already being committed, or, for a single statement with Result"
@@ -190,8 +190,8 @@ public class PostgresqlQuery implements ProcessNode<PostgresqlQuery.Config> {
               showWhen = "result=rows|first-row",
               help =
                   "Off: a bytea value is base64 text. On: it becomes an attachment of the message,"
-                      + " named column-row (photo-1 for the first row; in an array, also the element's place:"
-                      + " photo-1-2), and the value is that name.")
+                      + " named after the column and the row (photo-1 for the first row of the column photo;"
+                      + " in an array also the element's place: photo-1-2), and the value is that name.")
           Boolean byteaAsAttachment,
       @Field(
               label = "Transaction",
