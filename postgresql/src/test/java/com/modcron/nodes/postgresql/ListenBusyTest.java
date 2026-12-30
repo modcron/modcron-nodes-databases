@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
- * PostgreSQL Listen with the flow backed up for real: the waiting notification is told in the log
+ * PostgreSQL Listen when the flow really has no room: the waiting notification is told in the log
  * and the node's alarm, and once the flow takes messages again every notification comes, in order
  * and once, and the alarm clears.
  */
@@ -47,9 +47,9 @@ class ListenBusyTest {
       BackedUpFlow.await(h, () -> BackedUpFlow.alarm(h) != null, Duration.ofSeconds(20));
       String why = BackedUpFlow.alarm(h);
       assertThat(why)
-          .startsWith("The flow is backed up (")
+          .startsWith("The flow has no room (")
           .endsWith("): this notification and the ones after it wait, and the node tries again");
-      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow is backed up (")).hasSize(1);
+      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow has no room (")).hasSize(1);
       BackedUpFlow.room(h);
       List<String> got = new ArrayList<>();
       long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();

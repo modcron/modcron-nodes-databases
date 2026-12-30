@@ -56,7 +56,7 @@ import tools.jackson.databind.JsonNode;
             + " first time, it starts from now. If the server's change log no longer reaches back to the saved"
             + " place, it goes on from now, with an alarm, and the changes in between are missed. While the"
             + " node is not connected, changes wait in the server's change log (as long as it holds them). When"
-            + " the flow is backed up, the server makes the node wait for room or refuses a change; either"
+            + " the flow has no room, the server makes the node wait for room or refuses a change; either"
             + " way it waits and the ones after it wait in the server. A refusal is told: the node's alarm"
             + " says so, and it clears when the flow takes the change.")
 public class MongodbIn implements TriggerNode<MongodbIn.Config> {
@@ -340,7 +340,7 @@ public class MongodbIn implements TriggerNode<MongodbIn.Config> {
     return stages;
   }
 
-  /** Emits one change; while the flow is backed up, it waits and tries again, holding the rest. */
+  /** Emits one change; while the flow has no room, it waits and tries again, holding the rest. */
   private void emit(TriggerHost<Config> host, RawBsonDocument event) throws InterruptedException {
     String omitted = null;
     long size = event.getByteBuffer().remaining();

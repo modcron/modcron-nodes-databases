@@ -47,8 +47,8 @@ import tools.jackson.databind.node.ObjectNode;
             + " up to 60 seconds, with an alarm meanwhile. Redis keeps nothing for a subscriber"
             + " that is away: messages published while the node is not connected (the server"
             + " restarting, the network down, the node disabled or the server stopped) are lost;"
-            + " and if Redis drops a subscriber that falls too far behind, what a backed-up flow"
-            + " had made wait is lost with it. When the flow is backed up, the server makes the"
+            + " and if Redis drops a subscriber that falls too far behind, what the node was holding back"
+            + " because the flow had no room is lost with it. When the flow has no room, the server makes the"
             + " node wait for room or refuses a message; a refusal is told: the node's alarm says"
             + " so, and it clears when the flow takes the message. For messages that must not be"
             + " missed, keep them in a list and take them with the Redis node (list-pop), using"
@@ -373,7 +373,7 @@ public class RedisIn implements TriggerNode<RedisIn.Config> {
     return t.replaceAll("\\p{Cntrl}", "?");
   }
 
-  /** Emits one message; while the flow is backed up, it waits and tries again, holding the rest. */
+  /** Emits one message; while the flow has no room, it waits and tries again, holding the rest. */
   private void emit(TriggerHost<Config> host, ObjectNode p) throws InterruptedException {
     FlowWait.emit(host, host.newMessage(p), () -> stopping, unitMillis);
   }

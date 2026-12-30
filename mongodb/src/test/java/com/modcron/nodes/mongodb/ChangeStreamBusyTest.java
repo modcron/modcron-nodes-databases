@@ -17,7 +17,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * MongoDB In with the flow backed up for real: the waiting change is told in the log and the node's
+ * MongoDB In when the flow really has no room: the waiting change is told in the log and the node's
  * alarm, and once the flow takes messages again every change comes, in order and once, and the
  * alarm clears.
  */
@@ -51,9 +51,9 @@ class ChangeStreamBusyTest {
       MONGO.insert("jobs", "{_id: 1}", "{_id: 2}", "{_id: 3}");
       BackedUpFlow.await(h, () -> BackedUpFlow.alarm(h) != null, Duration.ofSeconds(30));
       assertThat(BackedUpFlow.alarm(h))
-          .startsWith("The flow is backed up (")
+          .startsWith("The flow has no room (")
           .endsWith("): this change and the ones after it wait, and the node tries again");
-      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow is backed up (")).hasSize(1);
+      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow has no room (")).hasSize(1);
       BackedUpFlow.room(h);
       List<Integer> got = new ArrayList<>();
       long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();

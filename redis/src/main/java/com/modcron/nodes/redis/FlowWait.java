@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.function.BooleanSupplier;
 
 /**
- * Sends one message, and while the flow is backed up (the server refuses it: {@link Overloaded})
+ * Sends one message, and while the flow has no room (the server refuses it: {@link Overloaded})
  * waits 1, 2, 4 … up to 30 units and tries again, holding the ones after it. The first refusal of a
  * wait is written to the node log and raised as the node's alarm; the send that goes through clears
  * the alarm and says how long it waited. Nothing is dropped.
@@ -21,7 +21,7 @@ final class FlowWait {
   private FlowWait() {}
 
   /**
-   * Emits the message on "out", trying again while the flow is backed up.
+   * Emits the message on "out", trying again while the flow has no room.
    *
    * @throws TriggerDisabled if the node stops while it waits, or the trigger is disabled
    */
@@ -52,7 +52,7 @@ final class FlowWait {
   }
 
   static String busyText(Overloaded e) {
-    return "The flow is backed up ("
+    return "The flow has no room ("
         + Why.of(e)
         + "): this message and the ones after it wait, and the node tries again";
   }

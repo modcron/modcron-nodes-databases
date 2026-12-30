@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
- * Redis In with the flow backed up for real: the waiting message is told in the log and the node's
+ * Redis In with the flow with no room for real: the waiting message is told in the log and the node's
  * alarm, and once the flow takes messages again every message comes, in order and once, and the
  * alarm clears.
  */
@@ -50,9 +50,9 @@ class RedisInBusyTest {
       }
       BackedUpFlow.await(h, () -> BackedUpFlow.alarm(h) != null, Duration.ofSeconds(20));
       assertThat(BackedUpFlow.alarm(h))
-          .startsWith("The flow is backed up (")
+          .startsWith("The flow has no room (")
           .endsWith("): this message and the ones after it wait, and the node tries again");
-      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow is backed up (")).hasSize(1);
+      assertThat(h.log()).filteredOn(l -> l.startsWith("The flow has no room (")).hasSize(1);
       BackedUpFlow.room(h);
       List<String> got = new ArrayList<>();
       long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
