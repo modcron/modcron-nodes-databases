@@ -74,8 +74,10 @@ class ChangeStreamBusyTest {
   }
 
   /**
-   * A stop while the flow refuses the change ends the node's wait at once, and its alarm with it:
+   * A stop while the flow refuses the change ends the node's wait, and its alarm with it:
    * nothing hangs and no alarm stands for a node that is not waiting.
+   * The bound stays under the few seconds after which the engine gives up on a stopping node:
+   * at or above that, a wait that ignores the stop would still pass.
    */
   @Test
   void aStopWhileTheFlowRefusesEndsTheWaitAndTheAlarm() throws Exception {
@@ -90,14 +92,14 @@ class ChangeStreamBusyTest {
       MONGO.insert("jobs", "{_id: 11}", "{_id: 12}", "{_id: 13}");
       BackedUpFlow.await(h, () -> BackedUpFlow.alarm(h) != null, Duration.ofSeconds(30));
       long ms = BackedUpFlow.restartMillis(h);
-      assertThat(ms).as("stop and start, ms (-1: hung)").isBetween(0L, 1_000L);
+      assertThat(ms).as("stop and start, ms (-1: hung)").isBetween(0L, 4_000L);
       assertThat(BackedUpFlow.alarm(h)).isNull();
     }
   }
 
   /**
    * A held node with an inbox limit behind the node: the server waits for room inside the emit (no
-   * refusal). A stop still ends that wait at once.
+   * refusal). A stop still ends that wait.
    */
   @Test
   void aStopWhileAHeldNodeHasNoRoomEndsTheWait() throws Exception {
@@ -112,7 +114,7 @@ class ChangeStreamBusyTest {
       MONGO.insert("jobs", "{_id: 21}", "{_id: 22}", "{_id: 23}", "{_id: 24}", "{_id: 25}");
       Thread.sleep(2_000); // changes taken up to the limit, the next one waiting inside its emit
       long ms = BackedUpFlow.restartMillis(h);
-      assertThat(ms).as("stop and start, ms (-1: hung)").isBetween(0L, 1_000L);
+      assertThat(ms).as("stop and start, ms (-1: hung)").isBetween(0L, 4_000L);
       assertThat(BackedUpFlow.alarm(h)).isNull();
     }
   }

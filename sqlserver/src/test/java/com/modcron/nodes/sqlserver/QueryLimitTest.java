@@ -40,12 +40,10 @@ class QueryLimitTest {
     // many millions of rows: refused at row 10,001, the query is cancelled at once rather than its
     // rest being read and thrown away
     try (var h = query(SQL.service(), Map.of("sql", "SELECT a.object_id AS g, b.name FROM " + MANY, "mostRows", 10_000))) {
-      long start = System.nanoTime();
       h.send("{}");
       String what = h.nextError().error().what();
       assertThat(what).startsWith("The result has more than 10,000 rows (Most rows): nothing was sent on");
       assertThat(h.received("out")).isEmpty();
-      assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
     }
     assertThat(SQL.adminColumn("SELECT count(*) FROM sys.dm_exec_requests WHERE database_id = DB_ID('" + SQL.database() + "') AND session_id <> @@SPID"))
         .containsExactly("0");

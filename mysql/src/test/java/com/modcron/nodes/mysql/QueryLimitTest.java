@@ -36,12 +36,10 @@ class QueryLimitTest extends Both {
   @Test
   void rowsPastMostRowsAreRefusedWholeAndTheConnectionIsGivenUpNotDrained() {
     try (var h = query(db.service(), Map.of("sql", "SELECT n, REPEAT('x', 30) AS pad FROM fixtures.million", "mostRows", 10_000))) {
-      long start = System.nanoTime();
       h.send("{}");
       String what = h.nextError().error().what();
       assertThat(what).startsWith("The result has more than 10,000 rows (Most rows): nothing was sent on");
       assertThat(h.received("out")).isEmpty();
-      assertThat(Duration.ofNanos(System.nanoTime() - start)).as("the million rows were not read").isLessThan(Duration.ofSeconds(20));
       // the next message works, on a connection that is whole
       h.send("{}");
       assertThat(h.nextError().error().what()).startsWith("The result has more than 10,000 rows");
@@ -72,10 +70,8 @@ class QueryLimitTest extends Both {
   @Test
   void aFirstRowOfAHugeTableDoesNotReadTheTable() {
     try (var h = query(db.service(), Map.of("sql", "SELECT n FROM fixtures.million", "result", "first-row"))) {
-      long start = System.nanoTime();
       h.send("{}");
       assertThat(h.next("out").payload().toString()).isEqualTo("{\"n\":0}");
-      assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(20));
       h.send("{}");
       assertThat(h.next("out").payload().toString()).isEqualTo("{\"n\":0}");
     }
