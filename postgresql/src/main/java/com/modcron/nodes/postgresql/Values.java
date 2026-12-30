@@ -46,9 +46,13 @@ final class Values {
           "text", "varchar", "char", "name", "timestamptz", "timestamp", "date", "time", "timetz",
           "json", "jsonb", "bytea", "uuid", "arrays");
 
-  /** Where a bytea value goes when it is an attachment: returns the attachment's name. */
+  /**
+   * Where a bytea value goes when it is an attachment: returns the attachment's name. {@code
+   * position} is empty for a column's own value and {@code -n} for each array level, counted from
+   * 1: without it the elements of an array would share a name and only the last would stay.
+   */
   interface Bytes {
-    String attach(String column, byte[] value) throws SQLException;
+    String attach(String column, String position, byte[] value) throws SQLException;
   }
 
   /**
@@ -112,7 +116,7 @@ final class Values {
       case "bytea" -> {
         byte[] b = r.getBytes(i);
         if (b == null) return F.nullNode();
-        if (bytes != null) return F.stringNode(bytes.attach(column, b));
+        if (bytes != null) return F.stringNode(bytes.attach(column, "", b));
         return F.stringNode(Base64.getEncoder().encodeToString(b));
       }
       case "timestamptz" -> {
@@ -156,7 +160,11 @@ final class Values {
     try (ResultSet r = a.getResultSet()) {
       // the driver gives each element as a row: its index, then its value
       String type = baseType(r.getMetaData().getColumnTypeName(2));
-      while (r.next()) out.add(read(r, 2, type.isEmpty() ? elementType : type, column, zone, bytes));
+      while (r.next()) {
+        String at = "-" + (out.size() + 1);
+        Bytes element = bytes == null ? null : (name, position, value) -> bytes.attach(name, at + position, value);
+        out.add(read(r, 2, type.isEmpty() ? elementType : type, column, zone, element));
+      }
     } finally {
       a.free();
     }

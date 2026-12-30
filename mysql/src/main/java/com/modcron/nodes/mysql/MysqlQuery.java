@@ -17,6 +17,7 @@ import com.modcron.node.Outputs;
 import com.modcron.node.Path;
 import com.modcron.node.Problem;
 import com.modcron.node.ProcessNode;
+import com.modcron.node.WaitCancelled;
 import com.modcron.node.ServiceView;
 import com.modcron.node.TlsTrust;
 import java.sql.Connection;
@@ -74,7 +75,13 @@ import tools.jackson.databind.node.ObjectNode;
             + " can never change what runs, only the values it runs with. A result is sent whole or"
             + " not at all: more than Most rows, or more than about 4 MB, goes to the error output"
             + " in words, and the statement's changes are rolled back. A statement that may have"
-            + " reached the database is never sent again. Errors go to the error output with the"
+            + " reached the database is never sent again."
+            + " A statement still running when the stop wait of a deploy or stop ends goes to the"
+            + " error output as interrupted and is not committed. It may still have been carried"
+            + " out: if it was already being committed, or, for a single statement with Result"
+            + " nothing and no transaction, already sent. Check before sending it again. A table without"
+            + " transactions keeps what was written to it."
+            + " Errors go to the error output with the"
             + " database's own error number and message. Simulating, only a plain SELECT runs,"
             + " read-only and rolled back, showing its first 5 rows; anything else shows the SQL"
             + " and the values it would bind. Types: integers (also unsigned and bigint) and decimal"
@@ -273,8 +280,9 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
   @Override
   public void stop(NodeHost<Config> host) {
     stopped = true;
-    // a statement still running is cancelled: its connection is ended, so the database stops it
-    // and nothing reads on with working memory the engine is taking back
+    // Today's engine calls stop() only after the handler has returned, so nothing is running here.
+    // The plugin also loads on servers back to its minimum Node API, which are not checked for
+    // that: a statement still running is ended with its connection, so the database stops it.
     for (Run r : active) {
       r.abandoned = true;
       try {
@@ -490,7 +498,11 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
   private static NodeError stoppedWords(Run run) {
     return new NodeError(
         "The node was stopped while the statement ran (a deploy replaced it): the statement was cancelled"
-            + (run.transaction ? " and its transaction was not committed, so the database rolls it back." : ", and it may or may not have taken effect.")
+            + (run.committing
+                ? " as it was being committed: it may have been committed, so check before sending it again."
+                : run.transaction
+                    ? " and its transaction was not committed, so the database rolls it back."
+                    : ", and it may or may not have taken effect.")
             + " It was not sent again.");
   }
 
@@ -499,6 +511,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     final Connection conn;
     boolean sent;
     boolean transaction;
+    boolean committing;
     /** A result was left half read: the connection is given up, not returned to the pool. */
     boolean abandoned;
 
@@ -522,6 +535,31 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
   private record Result(JsonNode value, List<Attachment> attachments) {}
 
   /**
+   * Asks, by a grow of nothing, whether the message is still the node's: when the stop wait of a
+   * deploy or stop ends, the engine answers it at the error output and gives the working memory
+   * back. The grow then throws the engine's {@link WaitCancelled}, which is let through; a server
+   * that throws {@code IllegalStateException} instead gets the outcome as the node's words. A grow
+   * that passes is no promise: the wait may end the moment after.
+   */
+  private static void stillMine(NodeHost<?> host, MemoryLease memory, String outcome) throws NodeError {
+    try {
+      memory.grow(0);
+    } catch (WaitCancelled cut) {
+      host.log().warn("The node was stopped: " + outcome);
+      throw cut;
+    } catch (IllegalStateException given) {
+      throw new NodeError("The node was stopped (a deploy replaced it): " + outcome);
+    }
+  }
+
+  private static final String NOT_COMMITTED = "the transaction was not committed, so the database rolls it back.";
+
+  /** For a statement about to be sent. */
+  private static String notSent(boolean transaction) {
+    return "the statement was not sent" + (transaction ? ", and " + NOT_COMMITTED : ", so it was not carried out.");
+  }
+
+  /**
    * Runs the statements on the connection: the session settings first, then each statement, in a
    * transaction unless it is one statement whose result is not read.
    */
@@ -535,6 +573,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     String mode = mode(c);
     run.transaction = preview || several(c) || !mode.equals("nothing");
     if (run.transaction) conn.setAutoCommit(false);
+    boolean finished = false;
     try {
       if (preview) {
         try (Statement s = conn.createStatement()) {
@@ -563,6 +602,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
             if (mode.equals("first-row")) st.setMaxRows(1);
             if (preview) st.setMaxRows(mode.equals("first-row") ? 1 : PREVIEW_ROWS);
           }
+          stillMine(host, memory, notSent(run.transaction));
           run.sent = true; // from here on, the statement may have reached the server
           boolean rows = b.values().isEmpty() ? st.execute(b.driverText()) : ((PreparedStatement) st).execute();
           if (last) result = result(st, rows, run, c, memory, zone);
@@ -578,12 +618,17 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
       }
       if (run.transaction) {
         if (preview) conn.rollback();
-        else conn.commit();
+        else {
+          stillMine(host, memory, NOT_COMMITTED);
+          run.committing = true;
+          conn.commit();
+        }
       }
+      finished = true;
       return result;
-    } catch (SQLException | NodeError | RuntimeException e) {
-      if (run.transaction) quietlyRollBack(conn, run);
-      throw e;
+    } finally {
+      // however the run ended early, the engine's own signal (an Error) included: nothing is kept
+      if (!finished && run.transaction) quietlyRollBack(conn, run);
     }
   }
 
@@ -860,7 +905,9 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
       if (run.sent)
         return new NodeError(
             "The connection to the database was lost while the statement ran"
-                + (run.transaction
+                + (run.committing
+                    ? " as it was being committed: it may have been committed, so check before sending it again (it was not sent again)."
+                    : run.transaction
                     ? ": its transaction was not committed, so the database rolls it back. It was not sent again."
                     : ": it may or may not have taken effect, so it was not sent again.")
                 + " [SQLSTATE "

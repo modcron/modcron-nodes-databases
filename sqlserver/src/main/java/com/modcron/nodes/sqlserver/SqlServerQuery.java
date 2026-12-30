@@ -613,11 +613,11 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
   }
 
   /**
-   * Asks whether the working memory is still held: the engine gives it back when the node is
-   * stopped (a deploy that replaces it, or the server ending), and {@code grow} then refuses with
-   * the engine's own signal, which is let through (never caught or wrapped here: the engine turns
-   * it into words). What is read after that can no longer be counted, so the run ends; the
-   * statement is cancelled and the transaction rolled back by the {@code finally} blocks around.
+   * Asks whether the message is still the node's: when the stop wait of a deploy or stop ends, the
+   * engine answers it at the error output and gives the working memory back, and {@code grow} then
+   * throws the engine's own signal, which is let through (never caught or wrapped here). The run
+   * ends and the {@code finally} blocks around roll the transaction back. A grow that passes is no
+   * promise: the wait may end the moment after.
    */
   private static void stillHeld(MemoryLease memory) throws NodeError {
     memory.grow(0);

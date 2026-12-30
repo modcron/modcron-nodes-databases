@@ -205,4 +205,25 @@ class TypesTest {
       assertThat(out.attachments().get("photo-2").contentType()).isEqualTo("application/octet-stream");
     }
   }
+
+  /** The fault: every element of an array had the same name, so only the last one stayed. */
+  @Test
+  void eachElementOfAByteaArrayIsItsOwnAttachment() {
+    try (var h =
+        node(
+            Map.of(
+                "service", "db",
+                "sql", "SELECT ARRAY['\\xab'::bytea, '\\xcd'::bytea] AS p, ARRAY[ARRAY['\\x01'::bytea], ARRAY['\\x02'::bytea]] AS q",
+                "byteaAsAttachment", true),
+            "UTC")) {
+      h.send("{}");
+      Message out = h.next("out");
+      assertThat(out.payload().toString())
+          .isEqualTo("[{\"p\":[\"p-1-1\",\"p-1-2\"],\"q\":[[\"q-1-1-1\"],[\"q-1-2-1\"]]}]");
+      assertThat(out.attachments().get("p-1-1").copyBytes()).containsExactly((byte) 0xab);
+      assertThat(out.attachments().get("p-1-2").copyBytes()).containsExactly((byte) 0xcd);
+      assertThat(out.attachments().get("q-1-1-1").copyBytes()).containsExactly((byte) 0x01);
+      assertThat(out.attachments().get("q-1-2-1").copyBytes()).containsExactly((byte) 0x02);
+    }
+  }
 }
