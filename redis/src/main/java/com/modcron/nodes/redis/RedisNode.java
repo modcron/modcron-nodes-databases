@@ -297,7 +297,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
     return s == null ? List.of() : List.of(s.poolNeed());
   }
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -415,7 +415,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
     return 1024L * (k == null || k < 1 ? DEFAULT_MOST_REPLY_KIB : Math.min(k, MOST_MOST_REPLY_KIB));
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   /** What to send, and how to read the answer. */
   private record Request(String operation, List<byte[]> args, boolean bigReply, String shown) {}
@@ -640,7 +640,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
     return k;
   }
 
-  // ------------------------------------------------------------------ the pool and the alarm
+  // the pool and the alarm
 
   /** Takes this node's place in the server's connections share, waiting while there is no room. */
   private void takePlace(NodeHost<Config> host, Config c) throws NodeError {
@@ -695,7 +695,7 @@ public class RedisNode implements ProcessNode<RedisNode.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ a test run
+  // a test run
 
   /**
    * A test run: get and hash get read for real, on one connection of their own outside the pool,

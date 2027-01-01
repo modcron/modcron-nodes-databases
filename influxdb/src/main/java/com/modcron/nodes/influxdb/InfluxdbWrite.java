@@ -223,7 +223,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
 
   static final JsonNodeFactory F = JsonNodeFactory.instance;
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   @Override
   public boolean skipsTlsChecks(Config c, ServiceView services) {
@@ -296,7 +296,7 @@ public class InfluxdbWrite implements ProcessNode<InfluxdbWrite.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {

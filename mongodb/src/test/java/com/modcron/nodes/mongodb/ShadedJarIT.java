@@ -43,7 +43,7 @@ class ShadedJarIT {
     return jar;
   }
 
-  // ------------------------------------------------------------------ in an engine
+  // in an engine
 
   static Engine engine(Path plugins, Path data) {
     return Engine.builder().classPathNodeTypes(false).pluginFolder(plugins).pluginData(data).nodeTypes(TestFlow.Start.class, TestFlow.Sink.class).build();
@@ -100,7 +100,7 @@ class ShadedJarIT {
     }
   }
 
-  // ------------------------------------------------------------------ unloading
+  // unloading
 
   /** The plugin replaced on a running engine, as an upgrade does: the old version's class loader is collected. */
   @Test

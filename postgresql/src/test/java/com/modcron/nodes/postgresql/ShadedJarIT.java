@@ -77,7 +77,7 @@ class ShadedJarIT {
     return new String(j.getInputStream(j.getEntry(name)).readAllBytes(), StandardCharsets.ISO_8859_1);
   }
 
-  // ------------------------------------------------------------------ in an engine
+  // in an engine
 
   @Test
   void itRunsFromAPluginFolderWithAndWithoutTls() throws Exception {
@@ -116,7 +116,7 @@ class ShadedJarIT {
     }
   }
 
-  // ------------------------------------------------------------------ unloading
+  // unloading
 
   /**
    * The plugin replaced on a running engine, as an upgrade does: the old version's class loader is

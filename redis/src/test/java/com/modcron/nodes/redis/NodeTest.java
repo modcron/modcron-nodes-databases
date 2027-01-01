@@ -235,7 +235,7 @@ class NodeTest {
     }
   }
 
-  // ------------------------------------------------------------------ what goes wrong, in words
+  // what goes wrong, in words
 
   @Test
   void anUnknownCommandAndTheWrongKindOfKeyAreSaidInTheServersWords() {

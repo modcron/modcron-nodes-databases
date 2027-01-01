@@ -151,7 +151,7 @@ public class PostgresqlListen implements TriggerNode<PostgresqlListen.Config> {
     return null;
   }
 
-  // ------------------------------------------------------------------ the listener's own thread
+  // the listener's own thread
 
   /** Connects, listens and emits until the node stops; tries again after a lost connection. */
   private void listen(TriggerHost<Config> host, ConnectionNeed need, String service, String channel) {

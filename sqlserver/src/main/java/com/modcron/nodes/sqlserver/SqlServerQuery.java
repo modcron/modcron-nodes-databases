@@ -282,7 +282,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     return s == null ? List.of() : List.of(s.poolNeed());
   }
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -352,7 +352,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     return !"none".equals(c.transaction());
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   /** The batch ready to run: its text and the values bound to it, in order. */
   private record Bound(SqlText.Batch batch, List<Object> values) {
@@ -644,7 +644,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
             + " and a WHERE on the last key read).");
   }
 
-  // ------------------------------------------------------------------ binding
+  // binding
 
   private static Bound bind(SqlText.Batch batch, Config c, Message in) throws NodeError {
     Map<String, Parameter> byName = new LinkedHashMap<>();
@@ -694,7 +694,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     return v;
   }
 
-  // ------------------------------------------------------------------ the pool and the alarm
+  // the pool and the alarm
 
   /** Takes this node's place in the server's connections share, waiting while there is no room. */
   private void takePlace(NodeHost<Config> host, Config c) throws NodeError {
@@ -804,7 +804,7 @@ public class SqlServerQuery implements ProcessNode<SqlServerQuery.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ a test run
+  // a test run
 
   /**
    * A test run: a plain SELECT runs in a transaction that is always rolled back, showing its first

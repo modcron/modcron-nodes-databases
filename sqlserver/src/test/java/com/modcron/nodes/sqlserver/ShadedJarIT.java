@@ -51,7 +51,7 @@ class ShadedJarIT {
     return new String(j.getInputStream(j.getEntry(name)).readAllBytes(), StandardCharsets.ISO_8859_1);
   }
 
-  // ------------------------------------------------------------------ in an engine
+  // in an engine
 
   @Test
   void itRunsFromAPluginFolderWithAndWithoutTls() throws Exception {

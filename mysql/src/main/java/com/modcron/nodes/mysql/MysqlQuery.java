@@ -311,7 +311,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     return s == null ? List.of() : List.of(s.poolNeed());
   }
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -393,7 +393,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     return c.result() == null || c.result().isBlank() ? "rows" : c.result();
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   /**
    * A statement ready to run: its SQL for the driver, and its values in order, a list written as
@@ -774,7 +774,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     return new Result(list, attachments);
   }
 
-  // ------------------------------------------------------------------ binding
+  // binding
 
   private static List<Bound> bind(SqlText.Parsed parsed, Config c, Message in) throws NodeError {
     Map<String, Parameter> byName = new LinkedHashMap<>();
@@ -831,7 +831,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     return v;
   }
 
-  // ------------------------------------------------------------------ the pool and the alarm
+  // the pool and the alarm
 
   /** Takes this node's place in the server's connections share, waiting while there is no room. */
   private void takePlace(NodeHost<Config> host, Config c) throws NodeError {
@@ -959,7 +959,7 @@ public class MysqlQuery implements ProcessNode<MysqlQuery.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ simulating
+  // simulating
 
   /**
    * Simulating: a plain SELECT runs read-only and is always rolled back, showing its first rows;

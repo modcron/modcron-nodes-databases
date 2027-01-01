@@ -212,7 +212,7 @@ public class MongodbIn implements TriggerNode<MongodbIn.Config> {
     return "none".equals(c.fullDocument()) ? "none" : "lookup";
   }
 
-  // ------------------------------------------------------------------ the listener's own thread
+  // the listener's own thread
 
   private void watch(TriggerHost<Config> host, Settings s, javax.net.ssl.SSLSocketFactory tls, ConnectionNeed need, String service, String collection, BsonDocument filter, ResumePosition position) {
     int backoff = 1;

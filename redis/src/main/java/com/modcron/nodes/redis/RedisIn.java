@@ -203,7 +203,7 @@ public class RedisIn implements TriggerNode<RedisIn.Config> {
     return 1024L * (k == null || k < 1 ? DEFAULT_MOST_MESSAGE_KIB : Math.min(k, MOST_MOST_MESSAGE_KIB));
   }
 
-  // ------------------------------------------------------------------ the listener's own thread
+  // the listener's own thread
 
   /** Connects, subscribes and emits until the node stops; tries again after a lost connection. */
   private void listen(TriggerHost<Config> host, Settings s, ConnectionNeed need, String service) {

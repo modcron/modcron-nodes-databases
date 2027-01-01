@@ -201,7 +201,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     return null;
   }
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   @Override
   public boolean skipsTlsChecks(Config c, ServiceView services) {
@@ -258,7 +258,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     return problems;
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
@@ -320,7 +320,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ the requests
+  // the requests
 
   private static KitRequest flux(InfluxdbService.Target t, String query, ObjectNode params) throws NodeError {
     ObjectNode body = F.objectNode();
@@ -393,7 +393,7 @@ public class InfluxdbQuery implements ProcessNode<InfluxdbQuery.Config> {
     return out;
   }
 
-  // ------------------------------------------------------------------ the answers
+  // the answers
 
   private static List<JsonNode> fluxRows(KitAnswer a, int most, MemoryLease lease) throws NodeError {
     lease.grow(Math.max(1, a.size()) * 3L); // the rows are built from the answer's text: about three times its size

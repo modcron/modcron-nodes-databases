@@ -326,7 +326,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     return s == null ? List.of() : List.of(s.clientNeed());
   }
 
-  // ------------------------------------------------------------------ the draft check
+  // the draft check
 
   private static String op(Config c) {
     return c.operation() == null || c.operation().isBlank() ? "find" : c.operation();
@@ -480,7 +480,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     return "value".equals(p.from());
   }
 
-  // ------------------------------------------------------------------ one operation, prepared
+  // one operation, prepared
 
   /** The operation with its JSON read and its values bound: what is sent. */
   private record Prepared(
@@ -621,7 +621,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     }
   }
 
-  // ------------------------------------------------------------------ a message
+  // a message
 
   private record Result(JsonNode value) {}
 
@@ -770,7 +770,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
             + " filter on the last _id read).");
   }
 
-  // ------------------------------------------------------------------ the client and the alarm
+  // the client and the alarm
 
   private void takePlace(NodeHost<Config> host, Config c) throws NodeError {
     if (place != null) return;
@@ -844,7 +844,7 @@ public class MongodbNode implements ProcessNode<MongodbNode.Config> {
     return c.resultPath() == null || c.resultPath().isBlank() ? "payload" : c.resultPath().strip();
   }
 
-  // ------------------------------------------------------------------ simulate
+  // simulate
 
   private Outputs simulate(Message in, NodeHost<Config> host, Config c, Prepared p, String collection) throws Exception {
     int limit = timeLimit(c);

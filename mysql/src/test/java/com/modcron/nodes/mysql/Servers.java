@@ -374,7 +374,7 @@ final class Servers {
     }
   }
 
-  // ------------------------------------------------------------------ the MySQL binaries
+  // the MySQL binaries
 
   static Path cache() {
     String c = System.getenv("MODCRON_TEST_CACHE");
