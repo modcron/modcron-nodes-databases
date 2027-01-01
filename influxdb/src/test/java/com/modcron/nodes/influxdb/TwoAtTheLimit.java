@@ -17,7 +17,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Run by {@link LimitTest} in a JVM of 128 MB: InfluxDB Write with the most one message may write
  * and InfluxDB Query reading an answer at its limit, at the same time, on a server with the working
- * memory of the smallest server. Each ends in a result or a refusal in words; the JVM must not run
+ * memory of a small server. Each ends in a result or a refusal in words; the JVM must not run
  * out of memory.
  */
 public final class TwoAtTheLimit {
@@ -38,7 +38,7 @@ public final class TwoAtTheLimit {
       System.out.println("The answer is " + answer.length + " bytes");
       influx.queryAnswer = s -> Answer.status(200, new String(answer, java.nio.charset.StandardCharsets.UTF_8)).header("Content-Type", "application/json");
 
-      // 20,000 points: about as many as the smallest server accepts into an inbox
+      // 20,000 points: about as many as a small server accepts into an inbox
       JsonNodeFactory f = JsonNodeFactory.instance;
       ObjectNode payload = f.objectNode();
       ArrayNode points = payload.putArray("p");

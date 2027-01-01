@@ -12,7 +12,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import redis.clients.jedis.Jedis;
 
 /**
- * The small-heap rule, a limit test: at the smallest heap a server is supported with (128 MB) and the
+ * The small-heap rule, a limit test: at a small heap (128 MB) and the
  * working memory such a server has, two Redis nodes at once, each given a large value. Each sends it
  * whole or is refused in words; the JVM never runs out of memory.
  */

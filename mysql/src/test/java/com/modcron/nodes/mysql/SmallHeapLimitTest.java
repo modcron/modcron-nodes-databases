@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * The small-heap rule, a limit test: at the smallest heap a server is supported with (128 MB) and
+ * The small-heap rule, a limit test: at a small heap (128 MB) and
  * the working memory such a server has, two MySQL Query nodes at their defaults at once, each given
  * a large result, against a real MariaDB and a real MySQL. Each sends its rows or is refused in
  * words; the JVM never runs out of memory.

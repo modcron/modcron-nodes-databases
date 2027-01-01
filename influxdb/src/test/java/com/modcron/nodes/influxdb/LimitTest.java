@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on a 128 MB heap with the working memory of the smallest server, InfluxDB Write
+ * The limit test: on a 128 MB heap with the working memory of a small server, InfluxDB Write
  * (a message of 20,000 points) and InfluxDB Query (an answer just under 4 MiB) at once each end in
  * a result or a refusal in words, never an exit.
  */
